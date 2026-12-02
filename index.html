@@ -1,1135 +1,800 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Oplevercontrole Kaart - Noorderzijlvest</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>Erfcontrole Kaart</title>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Erfcontrole Kaart"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="theme-color" content="#161b22"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--nz:#1a5276;--nzl:#2980b9;--nzd:#0e2f44}
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;overflow:hidden;height:100vh;width:100vw}
-#hdr{position:fixed;top:0;left:0;right:0;z-index:1100;background:linear-gradient(135deg,var(--nzd),var(--nz));color:#fff;padding:8px 12px;display:flex;align-items:center;gap:8px;height:50px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
-#hdr h1{font-size:14px;font-weight:700;white-space:nowrap;flex:1}
-.hb{background:rgba(255,255,255,.15);border:none;color:#fff;width:36px;height:36px;border-radius:8px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.hb:active{background:rgba(255,255,255,.3)}
-#zninput::placeholder{color:rgba(255,255,255,.5)}
-#pbar{position:fixed;top:50px;left:0;right:0;height:22px;background:#1a1a2e;z-index:1090;display:flex;align-items:center;padding:0 10px;font-size:11px;color:rgba(255,255,255,.7)}
-#pfill{height:100%;background:linear-gradient(90deg,#27ae60,#2ecc71);position:absolute;left:0;top:0;transition:width .5s;border-radius:0 4px 4px 0}
-#ptxt{position:relative;z-index:1}
-#map{position:fixed;top:72px;left:0;right:0;bottom:0}
-#ldg{position:fixed;inset:0;background:var(--nzd);z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;transition:opacity .5s}
-#ldg.done{opacity:0;pointer-events:none}
-.spinner{width:40px;height:40px;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:16px}
-@keyframes spin{to{transform:rotate(360deg)}}
-#ldg p{font-size:13px;opacity:.7}
-#fp{position:fixed;top:72px;left:0;bottom:0;width:300px;background:#fff;z-index:1200;transform:translateX(-100%);transition:transform .3s;box-shadow:2px 0 12px rgba(0,0,0,.2);overflow-y:auto;padding:16px}
-#fp.open{transform:translateX(0)}
-#fp h3{font-size:14px;color:var(--nz);margin-bottom:12px}
-.fchk{display:flex;align-items:center;gap:8px;padding:7px 0;font-size:13px;cursor:pointer}
-.fchk input{width:18px;height:18px;accent-color:var(--nz)}
-.fdot{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:#fff;flex-shrink:0}
-#lp{position:fixed;top:72px;right:0;bottom:0;width:340px;background:#fff;z-index:1200;transform:translateX(100%);transition:transform .3s;box-shadow:-2px 0 12px rgba(0,0,0,.2);overflow-y:auto}
-#lp.open{transform:translateX(0)}
-#lp h3{padding:14px 16px 10px;font-size:14px;color:var(--nz);border-bottom:1px solid #eee;position:sticky;top:0;background:#fff;z-index:1}
-.li{padding:10px 16px;border-bottom:1px solid #f0f0f0;cursor:pointer;font-size:12px;display:flex;gap:8px;align-items:flex-start}
-.li:active{background:#f0f8ff}
-.li .ldot{flex-shrink:0;margin-top:2px}
-.li .ltxt{flex:1}
-.li .ltxt b{display:block;font-size:13px;margin-bottom:2px}
-.li .ltxt span{color:#666}
-#mdl{display:none;position:fixed;inset:0;z-index:1500;background:rgba(0,0,0,.5);align-items:flex-end;justify-content:center}
-#mdl.show{display:flex}
-#mc{background:#fff;width:100%;max-width:500px;max-height:75vh;border-radius:16px 16px 0 0;overflow-y:auto;padding:20px;animation:su .3s}
-@keyframes su{from{transform:translateY(100%)}}
-.dr{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f5f5f5;font-size:13px}
-.dr .dl{color:#888;min-width:110px}
-.dr .dv{flex:1;text-align:right;font-weight:500}
-.sbtn{display:inline-flex;align-items:center;gap:4px;padding:7px 12px;border-radius:8px;border:2px solid #eee;background:#fff;font-size:12px;cursor:pointer;margin:3px}
-.sbtn:active{background:#f0f0f0}
-.sbtn.act{border-color:var(--nz);background:#eaf2f8;font-weight:600}
-.navbtn{display:block;width:100%;padding:12px;background:var(--nz);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;margin-top:14px;text-align:center}
-.navbtn:active{background:var(--nzd)}
-#rpt{display:none;position:fixed;inset:0;z-index:1600;background:rgba(0,0,0,.5);align-items:center;justify-content:center}
-#rpt.show{display:flex}
-#rpc{background:#fff;width:92%;max-width:500px;max-height:80vh;border-radius:16px;overflow-y:auto;padding:20px;animation:su .3s}
-.rrow{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f5f5f5;font-size:13px}
-.rrow b{color:var(--nz)}
-.rpdf{display:block;width:100%;padding:12px;background:#e74c3c;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;margin-top:14px;text-align:center}
-.rpdf:active{background:#c0392b}
-#cfgp{display:none;position:fixed;inset:0;z-index:1700;background:rgba(0,0,0,.5);align-items:center;justify-content:center}
-#cfgp.show{display:flex}
-#cfgc{background:#fff;width:92%;max-width:440px;border-radius:16px;padding:20px;animation:su .3s;max-height:85vh;overflow-y:auto}
-#cfgc h3{font-size:15px;color:var(--nzd);margin-bottom:14px}
-#cfgc label{font-size:12px;color:#666;display:block;margin-bottom:4px;margin-top:10px}
-#cfgc input{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;font-size:13px}
-.cbtn{width:100%;padding:11px;border:none;border-radius:8px;font-size:14px;cursor:pointer;margin-top:8px;font-weight:600}
-#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;z-index:2000;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;text-align:center}
-#toast.show{opacity:1}
-.marker-cluster-small{background-color:rgba(26,82,118,.3)}
-.marker-cluster-small div{background-color:var(--nz);color:#fff;font-weight:700;font-size:13px}
-.marker-cluster-medium{background-color:rgba(41,128,185,.3)}
-.marker-cluster-medium div{background-color:var(--nzl);color:#fff;font-weight:700}
-.marker-cluster-large{background-color:rgba(230,126,34,.3)}
-.marker-cluster-large div{background-color:#e67e22;color:#fff;font-weight:700;font-size:14px}
-.ntxt{width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;font-size:13px;font-family:inherit;resize:vertical;min-height:60px;margin-top:8px}
-#prox{position:fixed;top:80px;left:10px;z-index:1095;background:#fff;color:#333;padding:14px 16px;font-size:13px;font-weight:600;display:none;cursor:pointer;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.25);max-width:260px;border-left:4px solid #e74c3c}
-#prox .prox-dist{font-size:20px;font-weight:700;color:#e74c3c;display:block;margin-bottom:4px}
-#prox .prox-name{font-size:12px;color:#555;line-height:1.4;display:block}
-#prox .prox-tap{font-size:10px;color:#888;margin-top:6px;display:block}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.7}}
-/* Trip buttons */
-#tripbar{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:1100;display:flex;gap:8px;align-items:center}
-#tripbar button{width:48px;height:48px;border-radius:50%;border:none;color:#fff;font-size:20px;box-shadow:0 4px 12px rgba(0,0,0,.3);cursor:pointer;display:flex;align-items:center;justify-content:center}
-#tripbar button:active{transform:scale(.9)}
-#tripinfo{background:rgba(0,0,0,.7);color:#fff;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap}
-/* Follow button */
-#followbtn{position:fixed;bottom:76px;right:20px;z-index:1100;width:40px;height:40px;border-radius:50%;background:#fff;border:none;font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer;display:flex;align-items:center;justify-content:center}
-/* Geobeheer modal */
-#geo{display:none;position:fixed;inset:0;z-index:1800;background:rgba(0,0,0,.5);overflow-y:auto;-webkit-overflow-scrolling:touch}
-#geo.show{display:block}
-#geoc{background:#fff;width:94%;max-width:480px;margin:20px auto;border-radius:16px;padding:18px;color:#333;animation:su .3s}
-#geoc h3{font-size:14px;color:var(--nzd);margin-bottom:10px;display:flex;align-items:center;gap:6px}
-#geoc .gcard{background:#f8f9fb;border-radius:10px;padding:14px;margin-bottom:12px}
-#geoc .gcard h4{font-size:12px;color:var(--nz);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px}
-#geoc label{display:block;font-size:11px;font-weight:600;color:#666;margin-bottom:3px;margin-top:8px}
-#geoc select,#geoc input[type=text],#geoc input[type=number],#geoc textarea{width:100%;padding:9px;border:1.5px solid #dde;border-radius:7px;font-size:13px;font-family:inherit;background:#fff;-webkit-appearance:none}
-#geoc select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
-#geoc textarea{resize:vertical;min-height:50px}
-#geoc .grow{display:flex;gap:8px}
-#geoc .grow>*{flex:1}
-.gcond{display:none}.gcond.show{display:block}
-#geoc .gprev{background:#f0f2f5;border:1px solid #e0e3e8;border-radius:8px;padding:12px;font-size:12px;line-height:1.7;white-space:pre-wrap;font-family:Menlo,monospace;color:#444;max-height:200px;overflow-y:auto;margin-top:8px}
-.gbtn{display:block;width:100%;padding:12px;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:8px;text-align:center}
-.gphoto{width:70px;height:70px;border-radius:8px;object-fit:cover;border:2px solid #dde;position:relative;cursor:pointer}
-.gphoto-wrap{position:relative;display:inline-block}
-.gphoto-del{position:absolute;top:-6px;right:-6px;width:20px;height:20px;background:#e74c3c;color:#fff;border:none;border-radius:50%;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1}
-.gphoto-hint{display:none;position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#27ae60;color:#fff;padding:14px 20px;border-radius:12px;font-size:14px;font-weight:600;z-index:2100;text-align:center;max-width:90%;box-shadow:0 8px 24px rgba(0,0,0,.3)}
-.gphoto-hint.show{display:block}
-@media(max-width:600px){#lp{width:100%}#fp{width:100%}}
-.car-icon{z-index:99999 !important}
-.leaflet-marker-icon.car-icon{z-index:99999 !important}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'IBM Plex Sans',sans-serif;background:#0d1117;color:#e6edf3;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;}
+#header{background:#161b22;border-bottom:2px solid #21262d;padding:9px 14px 8px;flex-shrink:0;}
+#htop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
+h1{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:#58a6ff;letter-spacing:.06em;}
+#stats{display:flex;gap:10px;}
+.stat{display:flex;align-items:center;gap:5px;font-size:12px;font-family:'IBM Plex Mono',monospace;font-weight:600;}
+.dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;border:2px solid rgba(255,255,255,.2);}
+.dr{background:#f85149;}.dg{background:#3fb950;}.do{background:#ff9500;}.dw{background:#6e7681;}
+#prow{display:flex;align-items:center;gap:8px;}
+#pbg{flex:1;height:10px;background:#21262d;border-radius:5px;overflow:hidden;border:1px solid #30363d;}
+#pfill{height:100%;width:0%;background:linear-gradient(90deg,#238636,#3fb950);border-radius:5px;transition:width .8s ease;}
+#plbl{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#e6edf3;font-weight:600;white-space:nowrap;min-width:95px;text-align:right;}
+#ritbar{background:#0d1117;border-bottom:1px solid #21262d;padding:5px 14px;display:none;flex-shrink:0;}
+#ritbar-inner{display:flex;gap:16px;flex-wrap:wrap;align-items:center;}
+.rit-stat{display:flex;flex-direction:column;align-items:center;}
+.rit-val{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:#58a6ff;}
+.rit-lbl{font-size:9px;color:#6e7681;font-family:'IBM Plex Mono',monospace;}
+#vandaag-badge{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#3fb950;background:#1a3d1f;border:1px solid #3fb950;border-radius:12px;padding:2px 8px;white-space:nowrap;}
+#loading{position:absolute;inset:0;background:#0d1117;z-index:3000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+#loading h2{font-family:'IBM Plex Mono',monospace;font-size:13px;color:#58a6ff;}
+#loadmsg{font-size:11px;color:#8b949e;font-family:'IBM Plex Mono',monospace;max-width:300px;text-align:center;line-height:1.6;}
+#loadbar-bg{width:260px;height:8px;background:#21262d;border-radius:4px;overflow:hidden;}
+#loadbar-fill{height:100%;width:0%;background:#58a6ff;border-radius:4px;transition:width .3s;}
+.spinner{width:34px;height:34px;border:3px solid #21262d;border-top-color:#58a6ff;border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+#map{flex:1;}
+#bot{background:#161b22;border-top:1px solid #21262d;padding:6px 10px;display:flex;gap:5px;flex-shrink:0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.btn{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:7px 10px;border-radius:6px;border:1px solid #30363d;background:#21262d;color:#e6edf3;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent;user-select:none;}
+.btn:active,.btn.on{background:#1a3a5c;border-color:#58a6ff;color:#58a6ff;}
+#alert{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#0d1117;border:2px solid #f85149;border-radius:14px;padding:18px 20px;z-index:2500;display:none;text-align:center;min-width:260px;max-width:310px;box-shadow:0 8px 40px rgba(248,81,73,.4);}
+#alert h3{font-family:'IBM Plex Mono',monospace;font-size:13px;color:#f85149;margin-bottom:8px;}
+#alert p{font-size:12px;color:#e6edf3;line-height:1.6;}
+#alert-nav{display:block;width:100%;margin-top:10px;padding:8px;font-size:11px;font-family:'IBM Plex Mono',monospace;background:#21262d;border:1px solid #58a6ff;color:#58a6ff;border-radius:5px;cursor:pointer;}
+#alert-close{display:block;width:100%;margin-top:5px;padding:6px;font-size:10px;font-family:'IBM Plex Mono',monospace;background:transparent;border:1px solid #30363d;color:#8b949e;border-radius:5px;cursor:pointer;}
+#her-alert{position:absolute;top:20px;left:50%;transform:translateX(-50%);background:#3d2a0a;border:2px solid #ff9500;border-radius:10px;padding:10px 16px;z-index:2400;display:none;text-align:center;min-width:240px;box-shadow:0 4px 20px rgba(255,149,0,.3);}
+#her-alert p{font-size:11px;font-family:'IBM Plex Mono',monospace;color:#ff9500;}
+#her-alert button{margin-top:6px;font-size:9px;font-family:'IBM Plex Mono',monospace;padding:3px 10px;border:1px solid #ff9500;background:transparent;color:#ff9500;border-radius:4px;cursor:pointer;}
+#bezoek-popup{position:absolute;top:118px;left:50%;transform:translateX(-50%);background:#161b22;border:1px solid #3fb950;border-radius:10px;padding:8px 14px;z-index:1200;display:none;min-width:250px;text-align:center;box-shadow:0 4px 20px rgba(63,185,80,.3);}
+#bezoek-popup h4{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#3fb950;margin-bottom:6px;}
+#bezoek-popup p{font-size:11px;color:#e6edf3;line-height:1.5;}
+#bezoek-timer{font-family:'IBM Plex Mono',monospace;font-size:18px;color:#58a6ff;margin:8px 0;}
+#bezoek-popup button{margin-top:6px;font-size:10px;font-family:'IBM Plex Mono',monospace;padding:4px 12px;border:1px solid #6e7681;background:transparent;color:#8b949e;border-radius:4px;cursor:pointer;}
+#rapport{position:absolute;inset:0;background:#0d1117;z-index:2800;display:none;flex-direction:column;}
+#rapport-header{background:#161b22;border-bottom:1px solid #21262d;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+#rapport-header h2{font-family:'IBM Plex Mono',monospace;font-size:13px;color:#58a6ff;}
+#rapport-close{background:none;border:none;color:#6e7681;font-size:20px;cursor:pointer;padding:4px 8px;}
+#rapport-body{flex:1;overflow-y:auto;padding:14px;}
+.rapport-item{background:#161b22;border:1px solid #21262d;border-radius:8px;padding:10px 14px;margin-bottom:10px;}
+.rapport-naam{font-weight:600;font-size:12px;margin-bottom:4px;}
+.rapport-meta{font-size:10px;font-family:'IBM Plex Mono',monospace;color:#8b949e;line-height:1.6;}
+#rapport-summary{background:#161b22;border-top:2px solid #21262d;padding:12px 16px;flex-shrink:0;}
+#rapport-summary-inner{display:flex;gap:16px;flex-wrap:wrap;}
+.rs-stat{font-family:'IBM Plex Mono',monospace;font-size:11px;}
+.rs-val{color:#58a6ff;font-weight:600;}
+#syncbadge{position:absolute;top:82px;right:10px;background:#161b22dd;border:1px solid #30363d;border-radius:20px;padding:3px 10px;font-size:9px;font-family:'IBM Plex Mono',monospace;color:#8b949e;z-index:500;}
+#wakelock-badge{position:absolute;top:82px;left:10px;background:#161b22dd;border:1px solid #3fb950;border-radius:20px;padding:3px 10px;font-size:9px;font-family:'IBM Plex Mono',monospace;color:#3fb950;z-index:500;display:none;}
+#fp{position:absolute;bottom:54px;left:10px;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px;z-index:1000;display:none;min-width:215px;box-shadow:0 8px 32px rgba(0,0,0,.8);}
+#fp h3{font-size:11px;color:#58a6ff;font-family:'IBM Plex Mono',monospace;margin-bottom:12px;}
+.fr{display:flex;align-items:center;gap:9px;margin-bottom:10px;cursor:pointer;}
+.fr:last-child{margin-bottom:0;}
+.fr label{font-size:12px;cursor:pointer;color:#ccc;}
+.fr input{cursor:pointer;accent-color:#58a6ff;width:16px;height:16px;}
+#dp{position:absolute;bottom:62px;left:10px;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px;z-index:1500;display:none;width:min(270px,calc(100% - 20px));max-height:calc(100% - 200px);overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:0 8px 32px rgba(0,0,0,.8);}
+.dpc{position:absolute;top:8px;right:10px;background:none;border:none;color:#6e7681;cursor:pointer;font-size:20px;padding:2px 6px;}
+.dn{font-weight:600;font-size:13px;margin-bottom:4px;line-height:1.3;}
+.da{font-size:11px;color:#8b949e;font-family:'IBM Plex Mono',monospace;margin-bottom:4px;line-height:1.5;}
+.dd{font-size:10px;color:#6e7681;font-family:'IBM Plex Mono',monospace;margin-bottom:8px;}
+.dho{font-size:10px;color:#ff9500;font-family:'IBM Plex Mono',monospace;margin-bottom:8px;}
+.ds{font-size:11px;color:#adbac7;margin-bottom:8px;line-height:1.4;}
+.badge{display:inline-block;font-size:10px;font-family:'IBM Plex Mono',monospace;padding:4px 10px;border-radius:4px;font-weight:600;margin-bottom:8px;}
+.br{background:#3d1a1a;color:#f85149;border:1px solid #f85149;}
+.bgg{background:#1a3d1f;color:#3fb950;border:1px solid #3fb950;}
+.bo{background:#3d2a0a;color:#ff9500;border:1px solid #ff9500;}
+.bw{background:#21262d;color:#8b949e;border:1px solid #484f58;}
+.bth{background:#2d1f4d;color:#a78bfa;border:1px solid #a78bfa;}
+.bka{background:#0c2a3d;color:#38bdf8;border:1px solid #38bdf8;}
+.bnt{background:#3d1f0a;color:#f97316;border:1px solid #f97316;}
+.bvj{background:#3d3000;color:#eab308;border:1px solid #eab308;}
+.opm{font-size:11px;color:#fbbf24;font-family:'IBM Plex Mono',monospace;margin-bottom:8px;background:#2d1f0a;border:1px solid #f97316;border-radius:5px;padding:4px 8px;}
+.oppas{font-size:12px;font-weight:600;color:#fff;font-family:'IBM Plex Mono',monospace;margin-bottom:10px;background:#7f1d1d;border:2px solid #ef4444;border-radius:6px;padding:8px 10px;text-align:center;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.7;}}
+.dnav{display:block;width:100%;margin-top:4px;padding:8px;font-size:11px;font-family:'IBM Plex Mono',monospace;background:#21262d;border:1px solid #30363d;color:#e6edf3;border-radius:5px;cursor:pointer;text-align:center;}
+.dnav:active,.dnav:hover{background:#1a3a5c;border-color:#58a6ff;color:#58a6ff;}
+.leaflet-control-zoom a{background:#161b22!important;color:#e6edf3!important;border-color:#30363d!important;}
+.leaflet-pane.leaflet-marker-pane{z-index:650!important;}
+.update-panel{background:#0d1117;border-top:1px solid #21262d;padding:10px 0 4px;margin-top:8px;}
+.update-titel{font-size:9px;color:#6e7681;font-family:'IBM Plex Mono',monospace;margin-bottom:6px;letter-spacing:.05em;}
+.status-knoppen{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px;}
+.sk{font-size:10px;font-family:'IBM Plex Mono',monospace;padding:6px 4px;border-radius:5px;border:1px solid #30363d;background:#21262d;color:#e6edf3;cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent;}
+.sk:active{opacity:.7;}
+.sk.sel{background:#1a3a5c;box-shadow:0 0 0 2px currentColor;font-weight:700;}
+.sk.todo{border-color:#f85149;color:#f85149;}
+.sk.goed{border-color:#3fb950;color:#3fb950;}
+.sk.her{border-color:#ff9500;color:#ff9500;}
+.sk.fout{border-color:#ff9500;color:#ff9500;}
+.sk.gestopt{border-color:#6e7681;color:#6e7681;}
+.sk.nietthuis{border-color:#f97316;color:#f97316;}
+.sk.vorigjaar{border-color:#eab308;color:#eab308;}
+.datum-rij{display:flex;gap:5px;align-items:center;margin-bottom:6px;}
+.datum-rij input{flex:1;background:#21262d;border:1px solid #30363d;border-radius:5px;color:#e6edf3;font-size:11px;font-family:'IBM Plex Mono',monospace;padding:5px 8px;}
+.opsl-btn{font-size:10px;font-family:'IBM Plex Mono',monospace;padding:6px 10px;border-radius:5px;border:1px solid #58a6ff;background:#1a3a5c;color:#58a6ff;cursor:pointer;white-space:nowrap;}
+.opsl-btn:active{opacity:.7;}
+#update-status{font-size:10px;font-family:'IBM Plex Mono',monospace;color:#6e7681;text-align:center;min-height:14px;}
+.leaflet-div-icon{background:transparent!important;border:none!important;}
+.leaflet-marker-icon{-webkit-transform-origin:center bottom!important;transform-origin:center bottom!important;}
+.leaflet-container{-webkit-tap-highlight-color:transparent;}
 </style>
 </head>
 <body>
-<div id="hdr">
-  <h1>📋 Oplevercontrole Kaart</h1>
-  <div id="znsearch" style="display:flex;align-items:center;gap:4px">
-    <input type="text" id="zninput" placeholder="ZN zoeken..." style="width:90px;padding:6px 8px;border:none;border-radius:6px;font-size:13px;background:rgba(255,255,255,.2);color:#fff" onkeydown="if(event.key==='Enter')searchZN()">
-    <button class="hb" onclick="searchZN()" title="Zoek ZN" style="width:30px;height:30px;font-size:14px">🔎</button>
+
+<div id="loading"><div class="spinner"></div><h2>ERFCONTROLE KAART</h2><div id="loadmsg">Gegevens ophalen...</div><div id="loadbar-bg"><div id="loadbar-fill"></div></div></div>
+<div id="alert"><h3>🚨 CONTROLE IN DE BUURT!</h3><p id="alert-text"></p><button id="alert-nav" onclick="navToAlert()">🗺 Navigeer hierheen</button><button id="alert-close" onclick="closeAlert()">Doorgaan</button></div>
+<div id="her-alert"><p id="her-alert-text"></p><button onclick="document.getElementById('her-alert').style.display='none'">Sluiten</button></div>
+<div id="bezoek-popup"><h4>📍 AANKOMST GEREGISTREERD</h4><p id="bezoek-naam"></p><div id="bezoek-timer">00:00</div><p id="bezoek-tijd" style="font-size:10px;color:#6e7681;font-family:'IBM Plex Mono',monospace;"></p><button onclick="sluitBezoek()">Verlaten</button></div>
+
+<div id="header">
+  <div id="htop">
+    <h1>⚡ ERFCONTROLE KAART</h1>
+    <div id="stats">
+      <div class="stat"><div class="dot dr"></div><span id="cr">–</span></div>
+      <div class="stat"><div class="dot dg"></div><span id="cg">–</span></div>
+      <div class="stat"><div class="dot do"></div><span id="co">–</span></div>
+      <div class="stat"><div class="dot dw"></div><span id="cw">–</span></div>
+    </div>
   </div>
-  <button class="hb" onclick="togglePanel('fp')" title="Filters">⚙️</button>
-  <button class="hb" onclick="togglePanel('lp')" title="Lijst">📋</button>
-  <button class="hb" onclick="showReport()" title="Dagrapport">📊</button>
-  <button class="hb" onclick="showConfig()" title="Instellingen">🔧</button>
+  <div id="prow"><div id="pbg"><div id="pfill"></div></div><div id="plbl">0 / 0 (0%)</div></div>
 </div>
-<div id="pbar"><div id="pfill" style="width:0"></div><span id="ptxt">Laden...</span></div>
-<div id="prox" onclick="flyToProx()"><span class="prox-dist"></span><span class="prox-name"></span><span class="prox-tap">Tik om te openen</span></div>
-<div id="ldg"><div class="spinner"></div><p id="ldgtxt">Data laden...</p></div>
+
+<div id="ritbar">
+  <div id="ritbar-inner">
+    <div class="rit-stat"><div class="rit-val" id="rit-km">0.0</div><div class="rit-lbl">KM gereden</div></div>
+    <div class="rit-stat"><div class="rit-val" id="rit-snelheid">0</div><div class="rit-lbl">km/u gemiddeld</div></div>
+    <div class="rit-stat"><div class="rit-val" id="rit-tijd">00:00</div><div class="rit-lbl">Rijtijd</div></div>
+    <div id="vandaag-badge">✓ 0 vandaag</div>
+  </div>
+</div>
+
 <div id="map"></div>
+<div id="syncbadge">⏱ laden...</div>
+<div id="wakelock-badge">☀️ Scherm aan</div>
+
+<div id="rapport">
+  <div id="rapport-header"><h2>📋 DAGRAPPORT — <span id="rapport-datum"></span></h2><button id="rapport-close" onclick="sluitRapport()">✕</button></div>
+  <div id="rapport-body"></div>
+  <div id="rapport-summary"><div id="rapport-summary-inner">
+    <div class="rs-stat">Bedrijven: <span class="rs-val" id="rs-n">0</span></div>
+    <div class="rs-stat">Totale tijd: <span class="rs-val" id="rs-tijd">–</span></div>
+    <div class="rs-stat">Gereden km: <span class="rs-val" id="rs-km">–</span></div>
+  </div></div>
+</div>
+
 <div id="fp">
-  <h3>Filters</h3>
-  <div id="filters"></div>
-  <hr style="margin:16px 0;border:none;border-top:1px solid #eee">
-  <input type="text" id="srch" placeholder="Zoek op onderwerp of adres..." style="width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;font-size:13px" oninput="apply()">
+  <h3>🔍 FILTER</h3>
+  <div class="fr"><input type="checkbox" id="fR" checked onchange="render()"><label for="fR">🔴 Nog te controleren</label></div>
+  <div class="fr"><input type="checkbox" id="fG" checked onchange="render()"><label for="fG">🟢 Gecontroleerd (goed)</label></div>
+  <div class="fr"><input type="checkbox" id="fO" checked onchange="render()"><label for="fO">🟠 Hercontrole / fout</label></div>
+  <div class="fr"><input type="checkbox" id="fW" checked onchange="render()"><label for="fW">⚪ Gestopt</label></div>
+  <div class="fr"><input type="checkbox" id="fTH" checked onchange="render()"><label for="fTH">🏠 Thuis</label></div>
+  <div class="fr"><input type="checkbox" id="fNT" checked onchange="render()"><label for="fNT">🏠❌ Niet thuis</label></div>
+  <div class="fr"><input type="checkbox" id="fVJ" checked onchange="render()"><label for="fVJ">⚠️ Vorig jaar gedaan</label></div>
+  <div class="fr"><input type="checkbox" id="fKA" checked onchange="render()"><label for="fKA">🏢 Kantoor</label></div>
 </div>
-<div id="lp">
-  <h3>Alle controles <span id="lcnt" style="font-weight:400;color:#888"></span></h3>
-  <div id="llist"></div>
-</div>
-<div id="mdl"><div id="mc"></div></div>
-<div id="rpt"><div id="rpc"></div></div>
-<div id="cfgp">
-  <div id="cfgc">
-    <h3>🔧 Instellingen</h3>
-    <label>Google Apps Script URL (voor terugschrijven)</label>
-    <input type="text" id="scriptUrl" placeholder="https://script.google.com/macros/s/.../exec">
-    <label>Google Sheets CSV URL</label>
-    <input type="text" id="csvUrl" value="">
-    <button onclick="saveConfig()" class="cbtn" style="background:var(--nz);color:#fff">💾 Opslaan & herladen</button>
-    <hr style="margin:16px 0;border:none;border-top:1px solid #eee">
-    <h3 style="margin-top:0">🔄 Onderhoud</h3>
-    <button onclick="loadData()" class="cbtn" style="background:#27ae60;color:#fff">🔄 Data vernieuwen</button>
-    <button onclick="clearCache()" class="cbtn" style="background:#e74c3c;color:#fff">🗑️ Geocode cache wissen</button>
-    <button onclick="clearDaylog()" class="cbtn" style="background:#e67e22;color:#fff">📋 Daglog wissen</button>
-    <button onclick="$('cfgp').classList.remove('show')" class="cbtn" style="background:#eee;color:#333">Sluiten</button>
-  </div>
-</div>
+<div id="dp"><button class="dpc" onclick="closeDp()">✕</button><div id="dpc"></div></div>
 
-<!-- Geobeheer modal -->
-<div id="geo">
-  <div id="geoc">
-    <h3>📮 Melding Geobeheer</h3>
-    <div class="gcard">
-      <h4>📋 Zaakgegevens</h4>
-      <label>Zaaknummer (Oplever ZN)</label>
-      <input type="text" id="g-zn" readonly style="background:#eaf2f8;font-weight:700">
-      <label>Omschrijving</label>
-      <input type="text" id="g-omschr" readonly style="background:#eaf2f8">
-    </div>
-    <div class="gcard">
-      <h4>🔧 Object</h4>
-      <label>Type object</label>
-      <select id="g-type" onchange="gTypeChanged()">
-        <option value="">Selecteer type...</option>
-        <option value="Duiker">Duiker</option><option value="Dam">Dam</option>
-        <option value="Watergang graven">Watergang graven</option><option value="Watergang dempen">Watergang dempen</option><option value="Watergang verbreden">Watergang verbreden</option>
-        <option value="Steiger">Steiger</option><option value="Beschoeiing">Beschoeiing</option>
-        <option value="Brug">Brug</option><option value="Overkapping">Overkapping</option><option value="Bomen planten en snoeien">Bomen (planten, snoeien, kappen)</option><option value="Boring">Boring</option><option value="Vijver">Vijver</option><option value="Uitstroomvoorziening">Uitstroomvoorziening</option><option value="Overig">Overig</option>
-      </select>
-      <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin:10px 0 2px;cursor:pointer"><input type="checkbox" id="g-geo-aan" checked onchange="gApplyGeo()" style="width:18px;height:18px"> Ook melden aan Geobeheer</label>
-      <div id="g-geo-hint" style="font-size:11px;color:#888;margin-bottom:6px"></div>
-      <div class="gcond" id="gc-duiker">
-        <label>Actie</label>
-        <select id="g-d-actie"><option>Plaatsen</option><option>Verwijderen</option><option>Plaatsen en verwijderen</option><option>Vervangen</option></select>
-        <div class="grow"><div><label>Materiaal</label><select id="g-d-mat"><option value="">Kies...</option><option>PVC</option><option>Beton</option><option>IJzer</option><option>Overig</option></select></div><div><label>Diameter (mm)</label><input type="number" id="g-d-dia" placeholder="500"></div></div>
-        <label>Lengte (m)</label><input type="number" id="g-d-len" placeholder="8" step="0.1">
-      </div>
-      <div class="gcond" id="gc-dam">
-        <label>Actie</label><select id="g-dam-actie"><option>Aanleggen</option><option>Verwijderen</option><option>Verbreden</option><option>Vervangen</option></select>
-        <label>Materiaal</label><select id="g-dam-mat"><option value="">Kies...</option><option>Grond</option><option>Klei</option><option>Beton</option><option>Overig</option></select>
-      </div>
-      <div class="gcond" id="gc-wg">
-        <div class="grow"><div><label>Lengte (m)</label><input type="number" id="g-wg-len" placeholder="50" step="0.1"></div><div><label>Breedte (m)</label><input type="number" id="g-wg-br" placeholder="3" step="0.1"></div></div>
-      </div>
-      <div class="gcond" id="gc-steiger">
-        <label>Actie</label><select id="g-st-actie"><option>Realiseren</option><option>Verwijderen</option><option>Vervangen</option></select>
-        <label>Type</label><select id="g-st-type"><option>Vast</option><option>Drijvend</option></select>
-        <div class="grow"><div><label>Lengte (m)</label><input type="number" id="g-st-len" placeholder="6" step="0.1"></div><div><label>Breedte (m)</label><input type="number" id="g-st-br" placeholder="2" step="0.1"></div></div>
-      </div>
-      <div class="gcond" id="gc-besch">
-        <label>Actie</label><select id="g-be-actie"><option>Aanbrengen</option><option>Verwijderen</option><option>Vervangen</option></select>
-        <label>Materiaal</label><select id="g-be-mat"><option value="">Kies...</option><option>Hout</option><option>Kunststof</option><option>Staal (damwand)</option><option>Beton</option><option>Natuurvriendelijk</option></select>
-        <label>Lengte (m)</label><input type="number" id="g-be-len" placeholder="25" step="0.1">
-      </div>
-      <div class="gcond" id="gc-brug">
-        <label>Actie</label><select id="g-br-actie"><option>Aanleggen</option><option>Verwijderen</option><option>Vervangen</option></select>
-        <div class="grow"><div><label>Overspanning (m)</label><input type="number" id="g-br-over" placeholder="5" step="0.1"></div><div><label>Breedte (m)</label><input type="number" id="g-br-br" placeholder="3" step="0.1"></div></div>
-      </div>
-      <div class="gcond" id="gc-overk">
-        <label>Actie</label><select id="g-ok-actie"><option>Plaatsen</option><option>Verwijderen</option><option>Vervangen</option></select>
-        <div class="grow"><div><label>Lengte (m)</label><input type="number" id="g-ok-len" placeholder="6" step="0.1"></div><div><label>Breedte (m)</label><input type="number" id="g-ok-br" placeholder="4" step="0.1"></div></div>
-      </div>
-      <div class="gcond" id="gc-bomen">
-        <label>Actie</label><select id="g-bo-actie"><option>Planten en snoeien</option><option>Planten</option><option>Snoeien</option><option>Kappen</option></select>
-        <div class="grow"><div><label>Aantal bomen</label><input type="number" id="g-bo-aantal" placeholder="5"></div><div><label>Soort (optioneel)</label><input type="text" id="g-bo-soort" placeholder="Els, Es, Wilg..."></div></div>
-      </div>
-      <div class="gcond" id="gc-boring">
-        <label>Richting</label><select id="g-bor-richting"><option>Horizontaal</option><option>Verticaal</option></select>
-      </div>
-      <div class="gcond" id="gc-uitstr">
-        <label>Actie</label><select id="g-ui-actie"><option>Realiseren</option><option>Verwijderen</option><option>Aanpassen</option></select>
-        <label>Type</label><select id="g-ui-type"><option value="">Kies...</option><option>Duiker</option><option>Overstort</option><option>Klep</option><option>Overig</option></select>
-      </div>
-      <div class="gcond" id="gc-overig"><label>Omschrijving</label><textarea id="g-ov-txt" placeholder="Beschrijf het object..."></textarea></div>
-      <label style="margin-top:10px">Extra opmerkingen (optioneel)</label>
-      <textarea id="g-extra" placeholder="Aanvullende informatie..."></textarea>
-    </div>
-    <div class="gcard" id="gcard-rd">
-      <h4>📍 RD-Coördinaten</h4>
-      <p style="font-size:11px;color:#888;margin-bottom:8px">Automatisch berekend uit GPS, of handmatig invullen vanuit GeoWeb</p>
-      <div class="grow"><div><label>X (RD)</label><input type="text" id="g-rdx" placeholder="218497,38"></div><div><label>Y (RD)</label><input type="text" id="g-rdy" placeholder="578592,61"></div></div>
-      <div id="g-minimap" style="height:180px;border-radius:8px;margin-top:8px;display:none;border:1px solid #dde"></div>
-      <button class="gbtn" onclick="openGeoWeb()" style="background:#27ae60;color:#fff;margin-top:8px;font-size:13px;padding:10px">🗺️ Open GeoWeb (schermafbeelding)</button>
-    </div>
-    <div class="gcard">
-      <h4>📸 Foto</h4>
-      <p style="font-size:11px;color:#888;margin-bottom:8px">Maak een foto of kies er een uit je fotobibliotheek. De foto wordt opgeslagen zodat je hem als bijlage kunt toevoegen in Outlook.</p>
-      <div style="display:flex;gap:8px">
-        <label style="flex:1;display:flex;align-items:center;justify-content:center;padding:10px;background:var(--nzl);color:#fff;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;margin:0">
-          📷 Camera
-          <input type="file" accept="image/*" capture="environment" onchange="gAddPhoto(this)" style="display:none">
-        </label>
-        <label style="flex:1;display:flex;align-items:center;justify-content:center;padding:10px;background:#607d8b;color:#fff;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;margin:0">
-          🖼️ Kies foto
-          <input type="file" accept="image/*" onchange="gAddPhoto(this)" style="display:none">
-        </label>
-      </div>
-      <div id="g-photos" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
-    </div>
-    <div class="gcard" id="gcard-oh">
-      <h4>👷 Onderhoudsplichtige</h4>
-      <label>Type onderhoud</label>
-      <div style="display:flex;gap:12px;margin-top:4px;margin-bottom:8px">
-        <label style="display:flex;align-items:center;gap:4px;font-size:13px;margin:0;cursor:pointer"><input type="checkbox" id="g-oh-gewoon" style="width:18px;height:18px"> Gewoon onderhoud</label>
-        <label style="display:flex;align-items:center;gap:4px;font-size:13px;margin:0;cursor:pointer"><input type="checkbox" id="g-oh-buitengewoon" style="width:18px;height:18px"> Buitengewoon onderhoud</label>
-      </div>
-      <label>Onderhoudsplichtige</label><select id="g-oh-wie"><option value="">Selecteer...</option><option>Vergunninghouder</option><option>Gemeente</option><option>Waterschap</option><option>Provincie</option><option>Rijkswaterstaat</option><option>Particulier</option><option>Overig</option></select>
-    </div>
-    <div class="gcard"><h4>👁️ Voorbeeld mail</h4><div class="gprev" id="g-prev">Vul het formulier in...</div></div>
-    <button class="gbtn" onclick="gSendMail()" style="background:#27ae60;color:#fff">📧 Verstuur naar Geobeheer</button>
-    <button class="gbtn" onclick="gSkip()" style="background:#eee;color:#666">Overslaan — later versturen</button>
-    <button class="gbtn" onclick="$('geo').classList.remove('show')" style="background:#fff;color:#999;border:1px solid #ddd">Sluiten</button>
-  </div>
+<div id="bot">
+  <button class="btn" id="bgps" onclick="toggleGPS()">🚗 Rijden</button>
+  <button class="btn" id="bfp" onclick="toggleFp()">🔍 Filter</button>
+  <button class="btn" onclick="zoomAll()">🗺 Overzicht</button>
+  <button class="btn" onclick="zoomTodo()">🔴 Te doen</button>
+  <button class="btn" onclick="toonRapport()">📋 Rapport</button>
+  <button class="btn" onclick="syncSheets()">🔄 Ververs</button>
+  <button class="btn" onclick="openSheet()">📊 Sheet</button>
 </div>
-
-<!-- Trip controls -->
-<div id="tripbar">
-  <button id="tripbtn" onclick="toggleTrip()" style="background:#27ae60" title="Start rit">▶️</button>
-  <button id="stopbtn" onclick="stopTrip()" style="background:#333;display:none" title="Stop rit">⏹️</button>
-  <div id="tripinfo">0,0 km | 0 min</div>
-  <button onclick="loadData()" style="background:var(--nz)" title="Vernieuwen">🔄</button>
-</div>
-<button id="followbtn" onclick="toggleFollow()" title="Navigatiemodus">🧭</button>
-<div class="gphoto-hint" id="photohint">📸 Voeg de foto('s) toe als bijlage in Outlook<br><small style="opacity:.8">Tik lang op een foto hieronder → Kopieer → Plak in Outlook</small><br><button onclick="$('photohint').classList.remove('show')" style="margin-top:8px;padding:6px 20px;background:#fff;color:#27ae60;border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer">👍 Begrepen</button></div>
-<div id="toast"></div>
 
 <script>
-// ═══════════════════════════════════════════
-// CONFIG & STATUSES
-// ═══════════════════════════════════════════
-var DEFAULT_CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vQq3URzL5qqMcbj0YLmhXxbT6tlMSW_NBIbEvERhtZMi_Fuxd6JBohNO0lqIuZPgr65AiViZ_qqxEod/pub?output=csv';
-var config=JSON.parse(localStorage.getItem('olc_config')||'{}');
-if(!config.csvUrl||config.csvUrl.indexOf('2PACX-1vR_NrG6KU4uNBlnMdZ3K9Ibk5f6to8L')>-1||config.csvUrl.indexOf('2PACX-1vSlxf75B3xBpcUtTuyTD0YsGp_1v2GBUSIboh3JLBrmGyq')>-1)config.csvUrl=DEFAULT_CSV;
-var STATUSES={
-  todo:{label:'Nog te controleren',color:'#e67e22',sym:'⏳'},
-  nietbegonnen:{label:'Gecontroleerd, niet begonnen',color:'#3498db',sym:'🔍'},
-  uitvoering:{label:'In uitvoering',color:'#2196F3',sym:'🏗️'},
-  goed:{label:'Goedgekeurd',color:'#27ae60',sym:'✅'},
-  afgekeurd:{label:'Afgekeurd',color:'#e74c3c',sym:'❌'},
-  vervallen:{label:'Vervallen',color:'#95a5a6',sym:'🚫'}
-};
-var DEFAULT_OFF=['goed','vervallen'];
-function mapStatus(s){if(!s)return'todo';var n=s.toLowerCase().replace(/[^a-zà-ÿ,]/g,'');
-  if(n.includes('goedgekeurd')||n==='goed'||n==='ja')return'goed';
-  if(n.includes('afgekeurd'))return'afgekeurd';
-  if(n.includes('vervallen')||n.includes('zietervanaf')||(n.includes('ziet')&&n.includes('vanaf')))return'vervallen';
-  if(n.includes('gecontroleerd')||n.includes('nietbegonnen')||n.includes('nietuitgevoerd'))return'nietbegonnen';
-  if(n.includes('inuitvoering')||n.includes('zijnbegonnen')||n.includes('begonnen')||n.includes('bezig'))return'uitvoering';
-  if(n.includes('nogte')||n.includes('nogtecontroleren'))return'todo';
-  return'todo'}
-function parseNL(v){if(!v&&v!==0)return null;var s=String(v).trim();if(s.indexOf(',')!==-1&&s.indexOf('.')===-1)s=s.replace(',','.');else if(s.indexOf('.')!==-1&&s.indexOf(',')!==-1)s=s.replace('.','').replace(',','.');var n=parseFloat(s);return isNaN(n)?null:n}
-var $=function(id){return document.getElementById(id)};
-function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2500)}
-function clearCache(){localStorage.removeItem('olc_geocache');gc={};toast('🗑️ Cache gewist')}
-function clearDaylog(){dayLog.length=0;localStorage.removeItem('olc_daylog');toast('📋 Daglog gewist')}
+// ═══════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════
+const CSV_URL       = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQq3URzL5qqMcbj0YLmhXxbT6tlMSW_NBIbEvERhtZMi_Fuxd6JBohNO0lqIuZPgr65AiViZ_qqxEod/pub?output=csv';
+const SHEET_URL     = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQq3URzL5qqMcbj0YLmhXxbT6tlMSW_NBIbEvERhtZMi_Fuxd6JBohNO0lqIuZPgr65AiViZ_qqxEod/pubhtml';
+const SCRIPT_URL    = 'https://script.google.com/macros/s/AKfycbwiYNTSZrhgG0XAZaupn-uM43VBXJKWq2coLwwSEUjDjP2bzMpAPJ7YvpK5xTQkMPhd/exec';
+const GEO_CACHE_KEY = 'erfcontrole_geocache_v4';
+const LOG_KEY       = 'erfcontrole_daglog_v2';
+const PROX_ALERT    = 200;
+const PROX_BEZOEK   = 80;
+const STILSTAND_MS  = 15000;
 
-// ═══════════════════════════════════════════
-// MAP
-// ═══════════════════════════════════════════
-var map=L.map('map',{zoomControl:false,tap:true,tapTolerance:15}).setView([53.25,6.55],11);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM',maxZoom:19}).addTo(map);
-L.control.zoom({position:'bottomleft'}).addTo(map);
+// ═══════════════════════════════════
+//  KAART
+// ═══════════════════════════════════
+const map = L.map('map', {
+  zoomControl: true, tap: true, tapTolerance: 15,
+  touchZoom: true, bounceAtZoomLimits: false
+}).setView([53.08, 6.37], 13);
+
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  {attribution:'© OpenStreetMap-bijdragers', maxZoom:19}).addTo(map);
+
 // Noordpijl
-var NorthArrow=L.Control.extend({options:{position:'topright'},onAdd:function(){var d=L.DomUtil.create('div','');d.style.cssText='width:44px;height:44px;background:#fff;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;margin-top:4px';d.innerHTML='<div class="north-arrow-inner" style="transition:transform .5s"><svg width="28" height="28" viewBox="0 0 28 28"><polygon points="14,2 18,16 14,13 10,16" fill="#e74c3c"/><polygon points="14,26 10,16 14,13 18,16" fill="#666"/><text x="14" y="9" text-anchor="middle" font-size="6" font-weight="bold" fill="#fff">N</text></svg></div>';d.title='Noord';return d}});
-new NorthArrow().addTo(map);
-var clusterGroup=L.markerClusterGroup({maxClusterRadius:50,spiderfyOnMaxZoom:true,showCoverageOnHover:false,zoomToBoundsOnClick:true,disableClusteringAtZoom:16,iconCreateFunction:function(c){var cnt=c.getChildCount();var cls=cnt>50?'marker-cluster-large':cnt>20?'marker-cluster-medium':'marker-cluster-small';return L.divIcon({html:'<div>'+cnt+'</div>',className:'marker-cluster '+cls,iconSize:L.point(40,40)})}});
-map.addLayer(clusterGroup);
+const noordpijl = L.control({position:'topright'});
+noordpijl.onAdd = function(){
+  const div = L.DomUtil.create('div','noordpijl');
+  div.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+    <circle cx="18" cy="18" r="17" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+    <polygon points="18,4 22,18 18,15 14,18" fill="#f85149"/>
+    <polygon points="18,32 22,18 18,21 14,18" fill="#e6edf3" opacity=".7"/>
+    <text x="18" y="11" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="7" font-weight="bold" fill="#f85149">N</text>
+  </svg>`;
+  div.style.cssText='background:transparent;border:none;cursor:default;margin:8px;';
+  L.DomEvent.disableClickPropagation(div);
+  return div;
+};
+noordpijl.addTo(map);
 
-// ═══════════════════════════════════════════
-// GPS + TRIP
-// ═══════════════════════════════════════════
-var myPos=null,carMarker=null,heading=0;
-var tripKm=0,tripStart=null,lastTripPos=null;
-var tripActive=false,tripPaused=false,followCar=true;
-var stillSince=null,autoCheckedItem=null;
-var rotateMap=false;
-var dayLog=JSON.parse(localStorage.getItem('olc_daylog')||'[]');
-var carSvg='<svg viewBox="0 0 30 50" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="8" width="20" height="34" rx="6" fill="#1a5276" stroke="#fff" stroke-width="1.5"/><rect x="8" y="10" width="14" height="8" rx="2" fill="#85c1e9"/><rect x="8" y="32" width="14" height="6" rx="2" fill="#85c1e9"/><circle cx="8" cy="12" r="2.5" fill="#222"/><circle cx="22" cy="12" r="2.5" fill="#222"/><circle cx="8" cy="40" r="2.5" fill="#222"/><circle cx="22" cy="40" r="2.5" fill="#222"/><text x="15" y="27" text-anchor="middle" font-size="5" fill="#fff" font-weight="bold">NZV</text></svg>';
+map.createPane('markers');
+map.getPane('markers').style.zIndex = 650;
+map.getPane('markers').style.pointerEvents = 'auto';
 
-var wakeLockObj=null;
-function requestWakeLock(){
-  if('wakeLock' in navigator){
-    navigator.wakeLock.request('screen').then(function(wl){
-      wakeLockObj=wl;
-      wl.addEventListener('release',function(){wakeLockObj=null});
-      console.log('WakeLock actief');
-    }).catch(function(e){console.log('WakeLock mislukt:',e)});
+let LOCS=[], markers=[], selId=null;
+// Onthoudt recent lokaal opgeslagen statuswijzigingen, zodat een trage/gecachte
+// Google Sheets CSV-publicatie deze niet meteen weer overschrijft.
+let localOverrides = {};
+const OVERRIDE_GRACE_MS = 10*60*1000; // 10 minuten
+let carMarker=null, gpsOn=false, gpsWatcher=null;
+let myLat=null, myLon=null, myHeading=0, mySpeed=0;
+let wakeLock=null;
+let ritStart=null, ritKm=0, ritSpeeds=[], ritTimer=null, prevLat=null, prevLon=null;
+let huidigBezoek=null, stilstandTimer=null, stilstandLoc=null;
+let lastAlertTime=0, alertLoc=null, lastHerAlertTime=0;
+let herAlertGetoond=new Set(), alertGetoond=new Set();
+
+// ═══════════════════════════════════
+//  CSV PARSING
+// ═══════════════════════════════════
+function parseCSVRow(line) {
+  const r=[];let c='',q=false;
+  for(const ch of line){if(ch==='"'){q=!q;}else if(ch===','&&!q){r.push(c.trim());c='';}else c+=ch;}
+  r.push(c.trim());return r;
+}
+
+function parseStatus(v) {
+  if(!v||v==='')return'todo';
+  const s=v.trim().toLowerCase().replace(/[^a-z]/g,'');
+  if(s==='nogtecontroleren'||s==='tegaan'||s==='tedoen')return'todo';
+  if(s==='goed'||s==='gecontroleerd'||s==='ok')return'goed';
+  if(s==='fout'||s==='afgekeurd')return'fout';
+  if(s==='hercontrole'||s==='her'||s==='herkeuring')return'her';
+  if(s==='gestopt'||s==='gestorpt'||s==='geenhouder'||s==='vervallen')return'gestopt';
+  if(s==='thuis')return'thuis';
+  if(s==='kantoor')return'kantoor';
+  // Vorig jaar gedaan — check VOOR niet thuis want beide bevatten letters die overlappen
+  if(s==='vorigjaargedaan'||s==='vorigjaar'||s==='nietditjaar'||s==='overslaan'||s.includes('vorigjaar')||s.includes('vorig'))return'vorigjaar';
+  // Niet thuis — check op combinatie niet+thuis
+  if(s==='nietthuis'||s==='nthuis'||(s.includes('niet')&&s.includes('thuis')))return'nietthuis';
+  return'todo';
+}
+
+// ═══════════════════════════════════
+//  GOOGLE SHEETS LADEN
+// ═══════════════════════════════════
+async function loadFromSheet() {
+  const resp = await fetch(CSV_URL+'&t='+Date.now());
+  if(!resp.ok) throw new Error('HTTP '+resp.status);
+  const txt = await resp.text();
+  if(txt.trim().toLowerCase().startsWith('<!')) throw new Error('Geen CSV — check publicatie');
+  const lines = txt.trim().split(/\r?\n/);
+  const first = parseCSVRow(lines[0]);
+  const firstLow = first.map(h=>h.toLowerCase().trim());
+  const heeftHeader = firstLow.some(h=>h.includes('naam')||h.includes('status')||h.includes('straat'));
+  const startRij = heeftHeader?1:0;
+  let iNaam=0,iDatum=1,iStraat=2,iNr=3,iPostcode=4,iPlaats=5,iStatus=6,iZaknummer=7,iHerDatum=8,iOpmerking=9,iLGWDatum=10,iOppassen=11,iNietThuisDatum=-1;
+  if(heeftHeader){
+    iNaam     =firstLow.findIndex(h=>h.includes('naam'))??0;
+    iDatum    =firstLow.findIndex(h=>(h.includes('datum')||h.includes('date'))&&!h.includes('her'))??1;
+    iStraat   =firstLow.findIndex(h=>h.includes('straat')||h.includes('adres'))??2;
+    iNr       =firstLow.findIndex(h=>h==='nr'||h.includes('huisnr')||h.includes('nummer'))??3;
+    iPostcode =firstLow.findIndex(h=>h.includes('postcode'))??4;
+    iPlaats   =firstLow.findIndex(h=>h.includes('plaats')||h.includes('woon'))??5;
+    iStatus   =firstLow.findIndex(h=>h.includes('status'))??6;
+    iZaknummer     =firstLow.findIndex(h=>h.includes('zaaknummer')||h.includes('zaak')||h.includes('zak')||h.includes('dossier'));
+    iHerDatum      =firstLow.findIndex(h=>h.includes('hercontrole')||h.includes('herdatum')||(h.includes('her')&&h.includes('datum')));
+    iOpmerking     =firstLow.findIndex(h=>h.includes('opmerking')||h.includes('notitie')||h.includes('note')||h.includes('remark'));
+    iLGWDatum      =firstLow.findIndex(h=>h.includes('lgw')||h.includes('langs')||h.includes('geweest'));
+    iOppassen      =firstLow.findIndex(h=>h.includes('oppassen')||h.includes('agressief')||h.includes('gevaar'));
   }
-}
-function releaseWakeLock(){
-  if(wakeLockObj){wakeLockObj.release();wakeLockObj=null}
-}
-// Heractiveer WakeLock als scherm terugkomt
-document.addEventListener('visibilitychange',function(){
-  if(document.visibilityState==='visible'&&tripActive&&!tripPaused)requestWakeLock();
-});
-
-function toggleTrip(){
-  if(!tripActive){tripActive=true;tripPaused=false;tripStart=tripStart||Date.now();requestWakeLock();toast('🚗 Rit gestart — scherm blijft aan');if(myPos)map.setView(myPos,15)}
-  else if(!tripPaused){tripPaused=true;releaseWakeLock();toast('⏸️ Pauze')}
-  else{tripPaused=false;requestWakeLock();toast('▶️ Rit hervat — scherm blijft aan')}
-  updateTripBtn();
-}
-function stopTrip(){
-  if(!tripActive)return;
-  if(!confirm('Rit stoppen? Km\'s en tijd worden bewaard in het dagrapport.'))return;
-  tripActive=false;tripPaused=false;
-  releaseWakeLock();
-  updateTripBtn();
-  toast('🏁 Rit gestopt — '+tripKm.toFixed(1).replace('.',',')+' km');
-}
-function updateTripBtn(){
-  var b=$('tripbtn');var s=$('stopbtn');
-  if(!tripActive){b.textContent='▶️';b.title='Start rit';b.style.background='#27ae60';s.style.display='none'}
-  else if(tripPaused){b.textContent='▶️';b.title='Hervat';b.style.background='#e67e22';s.style.display='flex'}
-  else{b.textContent='⏸️';b.title='Pauze';b.style.background='#e74c3c';s.style.display='flex'}
-}
-function toggleFollow(){
-  followCar=!followCar;
-  $('followbtn').textContent=followCar?'🧭':'📍';$('followbtn').style.background=followCar?'#fff':'#ddd';
-  toast(followCar?'🧭 Auto volgen AAN':'📍 Vrij kijken');
-  if(followCar&&myPos)map.setView(myPos,map.getZoom());
-}
-function updateTripInfo(){
-  var elapsed=tripStart?Math.round((Date.now()-tripStart)/60000):0;
-  var status=tripPaused?' ⏸️':tripActive?' 🚗':'';
-  $('tripinfo').textContent=tripKm.toFixed(1).replace('.',',')+' km | '+elapsed+' min'+status;
-}
-setInterval(updateTripInfo,5000);
-
-// Auto-terugzoomen na handmatig uitzomen
-var autoZoomTimer=null;
-var normalZoom=15;
-map.on('zoomend',function(){
-  if(!tripActive||tripPaused||!followCar)return;
-  var z=map.getZoom();
-  if(z<13){
-    // Te ver uitgezoomd, na 5 seconden terugzoomen
-    if(autoZoomTimer)clearTimeout(autoZoomTimer);
-    autoZoomTimer=setTimeout(function(){
-      if(followCar&&tripActive&&!tripPaused&&myPos){
-        map.setView(myPos,normalZoom,{animate:true,duration:1.5});
-        toast('🔍 Automatisch teruggezoomd');
-      }
-    },5000);
+  const locs=[];
+  for(let i=startRij;i<lines.length;i++){
+    if(!lines[i].trim())continue;
+    const row=parseCSVRow(lines[i]);
+    const naam=(row[iNaam]||'').trim();
+    if(!naam)continue;
+    locs.push({
+      id:i, naam,
+      straat:(row[iStraat]||'').trim(),
+      nr:(row[iNr]||'').trim(),
+      postcode:(row[iPostcode]||'').trim().replace(/\s/g,''),
+      plaats:(row[iPlaats]||'').trim(),
+      datum:(row[iDatum]||'').trim(),
+      zaknummer:iZaknummer>=0?(row[iZaknummer]||'').trim():'',
+      herDatum:iHerDatum>=0?(row[iHerDatum]||'').trim():'',
+      opmerking:iOpmerking>=0?(row[iOpmerking]||'').trim():'',
+      lgwDatum:iLGWDatum>=0?(row[iLGWDatum]||'').trim():'',
+      oppassen:iOppassen>=0?['ja','yes','1','waar','true'].includes(String(row[iOppassen]||'').trim().toLowerCase()):false,
+      nietThuisDatum:iNietThuisDatum>=0?(row[iNietThuisDatum]||'').trim():'',
+      status:parseStatus(row[iStatus]||''),
+      adresQ:`${(row[iStraat]||'').trim()} ${(row[iNr]||'').trim()}, ${(row[iPostcode]||'').trim()} ${(row[iPlaats]||'').trim()}, Nederland`,
+      lat:null, lon:null
+    });
   }
-});
+  return locs;
+}
 
-function startGPS(){
-  if(!navigator.geolocation)return;
-  navigator.geolocation.watchPosition(function(pos){
-    var lat=pos.coords.latitude,lng=pos.coords.longitude,h=pos.coords.heading;
-    myPos=[lat,lng];
-    if(h&&!isNaN(h))heading=h;
-    var ico=L.divIcon({className:'car-icon',html:'<div style="transform:rotate('+heading+'deg);width:30px;height:50px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))">'+carSvg+'</div>',iconSize:[30,50],iconAnchor:[15,25]});
-    if(!carMarker){carMarker=L.marker(myPos,{icon:ico,zIndexOffset:99999}).addTo(map);toast('📡 GPS actief — auto op kaart')}
-    else{carMarker.setLatLng(myPos);carMarker.setIcon(ico)}
-    // Auto-center
-    if(followCar&&tripActive&&!tripPaused)map.setView(myPos,map.getZoom(),{animate:true,duration:1});
-    // Trip km
-    if(tripActive&&lastTripPos){
-      var d=map.distance(myPos,lastTripPos);
-      if(d>5&&!tripPaused){tripKm+=d/1000;stillSince=null;autoCheckedItem=null}
-      // Auto-hervat pauze als je rijdt (>50m verplaatst)
-      if(tripPaused&&d>50){tripPaused=false;updateTripBtn();toast('▶️ Rit automatisch hervat')}
-      // Stilstand detectie
-      if(!tripPaused&&d<5){if(!stillSince)stillSince=Date.now()}
-      else if(!tripPaused){stillSince=null;autoCheckedItem=null}
+// ═══════════════════════════════════
+//  GEOCODING MET CACHE
+// ═══════════════════════════════════
+const sleep = ms=>new Promise(r=>setTimeout(r,ms));
+function loadGeoCache(){try{return JSON.parse(localStorage.getItem(GEO_CACHE_KEY)||'{}');}catch(e){return{};}}
+function saveGeoCache(c){try{localStorage.setItem(GEO_CACHE_KEY,JSON.stringify(c));}catch(e){}}
+
+async function geocodeOne(q) {
+  const url=`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=1&countrycodes=nl`;
+  try{const r=await fetch(url);if(!r.ok)return null;const d=await r.json();if(d&&d[0])return{lat:parseFloat(d[0].lat),lon:parseFloat(d[0].lon)};}catch(e){}
+  return null;
+}
+
+async function geocodeAll(locs) {
+  const cache=loadGeoCache();let nieuw=0;
+  for(let i=0;i<locs.length;i++){
+    const loc=locs[i];
+    const key=loc.adresQ.toLowerCase().replace(/\s/g,'');
+    if(cache[key]){loc.lat=cache[key].lat;loc.lon=cache[key].lon;continue;}
+    document.getElementById('loadmsg').textContent=`Adres ${i+1}/${locs.length}: ${loc.naam.substring(0,25)}...`;
+    document.getElementById('loadbar-fill').style.width=((i+1)/locs.length*100)+'%';
+    let res=await geocodeOne(loc.adresQ);
+    if(!res)res=await geocodeOne(`${loc.postcode} ${loc.plaats}, Nederland`);
+    if(res){loc.lat=res.lat;loc.lon=res.lon;cache[key]=res;nieuw++;await sleep(1100);}
+  }
+  if(nieuw>0)saveGeoCache(cache);
+  return locs;
+}
+
+// ═══════════════════════════════════
+//  STATUS & KLEUREN
+// ═══════════════════════════════════
+const st   = l=>l.status||'todo';
+const COL  = {todo:'#f85149',goed:'#3fb950',fout:'#ff9500',her:'#ff9500',gestopt:'#6e7681',thuis:'#a78bfa',kantoor:'#38bdf8',nietthuis:'#f97316',vorigjaar:'#eab308'};
+const LBL  = {todo:'NOG TE CONTROLEREN',goed:'GECONTROLEERD ✓',fout:'FOUT',her:'HERCONTROLE',gestopt:'GESTOPT',thuis:'THUIS',kantoor:'KANTOOR',nietthuis:'NIET THUIS',vorigjaar:'VORIG JAAR GEDAAN'};
+const BCLS = {todo:'br',goed:'bgg',fout:'bo',her:'bo',gestopt:'bw',thuis:'bth',kantoor:'bka',nietthuis:'bnt',vorigjaar:'bvj'};
+
+function mkIcon(status, selected) {
+  const c=COL[status]||COL.todo, sz=selected?36:28, h=sz+10;
+  if(status==='vorigjaar'){
+    const vsz=sz+10;
+    return L.divIcon({
+      html:`<svg xmlns="http://www.w3.org/2000/svg" width="${sz}" height="${vsz}" viewBox="0 0 ${sz} ${vsz}">
+        <path d="M${sz/2} 0C${sz*.15} 0 0 ${sz*.36} 0 ${sz*.52}c0 ${sz*.4} ${sz/2} ${sz*.48} ${sz/2} ${sz*.48}S${sz} ${sz*.92} ${sz} ${sz*.52}C${sz} ${sz*.36} ${sz*.85} 0 ${sz/2} 0z" fill="#eab308" opacity=".95"/>
+        <circle cx="${sz/2}" cy="${sz*.52}" r="${sz*.28}" fill="white" opacity=".95"/>
+        <text x="${sz/2}" y="${sz*.64}" text-anchor="middle" font-size="${sz*.36}" fill="#eab308">⚠️</text>
+      </svg>`,
+      iconSize:[sz,vsz],iconAnchor:[sz/2,vsz],popupAnchor:[0,-(vsz+2)],className:''
+    });
+  }
+  if(status==='goed'){
+    const gsz=sz+10;
+    return L.divIcon({
+      html:`<svg xmlns="http://www.w3.org/2000/svg" width="${sz}" height="${gsz}" viewBox="0 0 ${sz} ${gsz}">
+        <path d="M${sz/2} 0C${sz*.15} 0 0 ${sz*.36} 0 ${sz*.52}c0 ${sz*.4} ${sz/2} ${sz*.48} ${sz/2} ${sz*.48}S${sz} ${sz*.92} ${sz} ${sz*.52}C${sz} ${sz*.36} ${sz*.85} 0 ${sz/2} 0z" fill="#3fb950" opacity=".92"/>
+        <circle cx="${sz/2}" cy="${sz*.52}" r="${sz*.28}" fill="white" opacity=".95"/>
+        <text x="${sz/2}" y="${sz*.64}" text-anchor="middle" font-size="${sz*.36}" fill="#3fb950">✅</text>
+      </svg>`,
+      iconSize:[sz,gsz],iconAnchor:[sz/2,gsz],popupAnchor:[0,-(gsz+2)],className:''
+    });
+  }
+  if(status==='nietthuis'){
+    const hsz=sz+10;
+    return L.divIcon({
+      html:`<svg xmlns="http://www.w3.org/2000/svg" width="${sz}" height="${hsz}" viewBox="0 0 ${sz} ${hsz}">
+        <path d="M${sz/2} 0C${sz*.15} 0 0 ${sz*.36} 0 ${sz*.52}c0 ${sz*.4} ${sz/2} ${sz*.48} ${sz/2} ${sz*.48}S${sz} ${sz*.92} ${sz} ${sz*.52}C${sz} ${sz*.36} ${sz*.85} 0 ${sz/2} 0z" fill="#f97316" opacity=".95"/>
+        <circle cx="${sz/2}" cy="${sz*.52}" r="${sz*.28}" fill="white" opacity=".95"/>
+        <text x="${sz/2}" y="${sz*.63}" text-anchor="middle" font-size="${sz*.32}" fill="#f97316">🏠</text>
+        <line x1="${sz*.62}" y1="${sz*.34}" x2="${sz*.82}" y2="${sz*.54}" stroke="#c2410c" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="${sz*.82}" y1="${sz*.34}" x2="${sz*.62}" y2="${sz*.54}" stroke="#c2410c" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>`,
+      iconSize:[sz,hsz],iconAnchor:[sz/2,hsz],popupAnchor:[0,-(hsz+2)],className:''
+    });
+  }
+  if(status==='thuis'||status==='kantoor'){
+    const emoji=status==='thuis'?'🏠':'🏢';
+    return L.divIcon({html:`<div style="width:${sz}px;height:${sz}px;background:${c};border-radius:50%;border:3px solid white;display:flex;align-items:center;justify-content:center;font-size:${sz*.5}px;box-shadow:0 2px 8px rgba(0,0,0,.4);">${emoji}</div>`,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2],popupAnchor:[0,-(sz/2+4)],className:''});
+  }
+  let inn='';
+  if(status==='goed') inn=`<path d="M${sz/2-6} ${sz*.56}l5 5 7-7" stroke="${c}" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  else if(status==='fout'||status==='her') inn=`<text x="${sz/2}" y="${sz*.63}" text-anchor="middle" font-size="13" font-weight="bold" fill="${c}">!</text>`;
+  else if(status==='gestopt') inn=`<line x1="${sz/2-5}" y1="${sz*.5}" x2="${sz/2+5}" y2="${sz*.6}" stroke="${c}" stroke-width="2.5"/><line x1="${sz/2+5}" y1="${sz*.5}" x2="${sz/2-5}" y2="${sz*.6}" stroke="${c}" stroke-width="2.5"/>`;
+  else inn=`<circle cx="${sz/2}" cy="${sz*.54}" r="4.5" fill="${c}"/>`;
+  return L.divIcon({
+    html:`<svg xmlns="http://www.w3.org/2000/svg" width="${sz}" height="${h}" viewBox="0 0 ${sz} ${h}">
+      <path d="M${sz/2} 0C${sz*.15} 0 0 ${sz*.36} 0 ${sz*.52}c0 ${sz*.4} ${sz/2} ${sz*.48} ${sz/2} ${sz*.48}S${sz} ${sz*.92} ${sz} ${sz*.52}C${sz} ${sz*.36} ${sz*.85} 0 ${sz/2} 0z" fill="${c}" opacity=".92"/>
+      <circle cx="${sz/2}" cy="${sz*.52}" r="${sz*.28}" fill="white" opacity=".95"/>
+      ${inn}</svg>`,
+    iconSize:[sz,h], iconAnchor:[sz/2,h], popupAnchor:[0,-(h+2)], className:''
+  });
+}
+
+function render() {
+  markers.forEach(m=>map.removeLayer(m));markers=[];
+  const fR=document.getElementById('fR').checked,fG=document.getElementById('fG').checked;
+  const fO=document.getElementById('fO').checked,fW=document.getElementById('fW').checked;
+  const fTH=document.getElementById('fTH').checked,fKA=document.getElementById('fKA').checked,fNT=document.getElementById('fNT').checked;
+  LOCS.forEach(loc=>{
+    if(!loc.lat||!loc.lon)return;
+    const s=st(loc);
+    if(s==='todo'&&!fR)return;if(s==='goed'&&!fG)return;
+    if((s==='fout'||s==='her')&&!fO)return;if(s==='gestopt'&&!fW)return;
+    if(s==='thuis'&&!fTH)return;if(s==='kantoor'&&!fKA)return;if(s==='nietthuis'&&!fNT)return;
+    const fVJ=document.getElementById('fVJ').checked;if(s==='vorigjaar'&&!fVJ)return;
+
+    const m=L.marker([loc.lat,loc.lon],{icon:mkIcon(s,loc.id===selId),interactive:true,pane:'markers'}).addTo(map);
+    m.on('click',(e)=>{L.DomEvent.stop(e);showDp(loc.id);});
+    markers.push(m);
+  });
+  const bedrijven=LOCS.filter(l=>st(l)!=='thuis'&&st(l)!=='kantoor');
+  const totaal=bedrijven.length;
+  document.getElementById('cr').textContent=bedrijven.filter(l=>st(l)==='todo').length;
+  document.getElementById('cg').textContent=bedrijven.filter(l=>st(l)==='goed').length;
+  document.getElementById('co').textContent=bedrijven.filter(l=>st(l)==='fout'||st(l)==='her').length;
+  document.getElementById('cw').textContent=bedrijven.filter(l=>st(l)==='gestopt').length;
+  const n=bedrijven.filter(l=>st(l)!=='todo').length;
+  const p=totaal>0?Math.min(100,Math.round(n/totaal*100)):0;
+  document.getElementById('pfill').style.width=p+'%';
+  document.getElementById('plbl').textContent=`${n} / ${totaal} (${p}%)`;
+}
+
+// ═══════════════════════════════════
+//  DETAIL PANEL
+// ═══════════════════════════════════
+function showDp(id, melding, kleur) {
+  const l=LOCS.find(x=>x.id===id);if(!l)return;
+  if(!melding) delete nieuweStatus[id];
+  selId=id;render();
+  const s=st(l);
+  const datumTxt=l.datum?`<div class="dd">📅 Laatste controle: ${l.datum}</div>`:'';
+  const oppasTxt=l.oppassen?`<div class="oppas">💣 OPPASSEN — kan agressief zijn!</div>`:'';
+  const herTxt=(l.herDatum&&(st(l)==='her'||st(l)==='fout'))?`<div class="dho">🔁 Hercontrole gepland: ${l.herDatum}</div>`:'';
+  const opmTxt=l.opmerking?`<div class="opm">✉️ ${l.opmerking}</div>`:'';
+  const ntTxt=l.lgwDatum?`<div class="dd">🚗 LGW: ${l.lgwDatum}</div>`:'';
+  const zakTxt=l.zaknummer?`<div class="dd">📁 Zaaknummer: ${l.zaknummer}</div>`:'';
+  const vandaag = new Date().toISOString().split('T')[0];
+  document.getElementById('dpc').innerHTML=`
+    ${oppasTxt}
+    <div class="dn">${l.naam}</div>
+    <div class="da">📍 ${l.straat} ${l.nr}<br>${l.postcode} ${l.plaats}</div>
+    ${datumTxt}${ntTxt}${zakTxt}${opmTxt}${herTxt}
+    <span class="badge ${BCLS[s]}">${LBL[s]}</span>
+    <button class="dnav" onclick="navTo(${l.lat},${l.lon})">🗺&nbsp; Navigeer hierheen</button>
+    <div class="update-panel">
+      <div class="update-titel">STATUS WIJZIGEN</div>
+      <div class="status-knoppen">
+        <button class="sk goed" onclick="updateStatus(${l.id},'Goed',this)">✅ Goed</button>
+        <button class="sk her" onclick="updateStatus(${l.id},'Hercontrole',this)">⚠️ Hercontrole</button>
+        <button class="sk fout" onclick="updateStatus(${l.id},'Fout',this)">❌ Fout</button>
+        <button class="sk nietthuis" onclick="updateStatus(${l.id},'Niet thuis',this)">🏠 Niet thuis</button>
+        <button class="sk gestopt" onclick="updateStatus(${l.id},'Gestopt',this)">⏹ Gestopt</button>
+        <button class="sk vorigjaar" onclick="updateStatus(${l.id},'Vorig jaar gedaan',this)">⚠️ Vorig jaar</button>
+      </div>
+      <div class="update-titel">DATUM</div>
+      <div class="datum-rij">
+        <input type="date" id="update-datum-${l.id}" value="${vandaag}"/>
+        <button class="opsl-btn" onclick="slaOpInSheet(${l.id})">💾 Opslaan</button>
+      </div>
+      <div id="update-status" style="${kleur?'color:'+kleur:''}">${melding||''}</div>
+    </div>`;
+  document.getElementById('dp').style.display='block';
+  document.getElementById('fp').style.display='none';
+  document.getElementById('bfp').classList.remove('on');
+}
+function openSheet(){window.open(SHEET_URL,'_blank');}
+function closeDp(){selId=null;document.getElementById('dp').style.display='none';render();}
+function navTo(lat,lon){window.open(`https://maps.google.com/?daddr=${lat},${lon}`,'_blank');}
+
+// Geselecteerde nieuwe status bijhouden per bedrijf
+let nieuweStatus = {};
+
+const STATUSNAAM = {todo:'Nog te controleren',goed:'Goed',her:'Hercontrole',fout:'Fout',gestopt:'Gestopt',nietthuis:'Niet thuis',vorigjaar:'Vorig jaar gedaan',thuis:'Thuis',kantoor:'Kantoor'};
+
+function updateStatus(id, status, btn) {
+  nieuweStatus[id] = status;
+  document.querySelectorAll('#dp .sk').forEach(b => b.classList.remove('sel'));
+  if (btn) btn.classList.add('sel');
+  const el = document.getElementById('update-status');
+  el.style.color = '#58a6ff';
+  el.textContent = `Gekozen: ${status} — tik op Opslaan`;
+}
+
+async function slaOpInSheet(id) {
+  const loc = LOCS.find(l => l.id === id);
+  if (!loc) return;
+  const status = nieuweStatus[id];
+  const datumEl = document.getElementById('update-datum-' + id);
+  const datum = datumEl ? datumEl.value : '';
+  const statusEl = document.getElementById('update-status');
+
+  if (!status) {
+    statusEl.style.color = '#ff9500';
+    statusEl.textContent = '⚠️ Kies eerst een status';
+    return;
+  }
+
+  statusEl.textContent = '⏳ Opslaan...';
+  statusEl.style.color = '#8b949e';
+
+  try {
+    const ctrl = new AbortController();
+    const to = setTimeout(() => ctrl.abort(), 25000);
+    const resp = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: {'Content-Type': 'text/plain;charset=utf-8'}, // voorkomt CORS-preflight; script leest dit gewoon als JSON
+      body: JSON.stringify({naam: loc.naam, status: status || STATUSNAAM[loc.status] || loc.status, datum}),
+      signal: ctrl.signal
+    });
+    clearTimeout(to);
+    const result = await resp.json();
+
+    if (!result.success) {
+      statusEl.style.color = '#f85149';
+      statusEl.textContent = '⚠️ ' + (result.error || 'Opslaan mislukt');
+      return;
     }
-    lastTripPos=myPos;
-    checkProximity();
-    checkAutoCheckin();
-    updateTripInfo();
-  },function(err){
-    console.error('GPS fout:',err.message);
-    if(err.code===1)toast('❌ GPS geweigerd — sta locatietoegang toe in instellingen');
-    else if(err.code===2)toast('❌ GPS niet beschikbaar');
-    else toast('❌ GPS timeout');
-  },{enableHighAccuracy:true,maximumAge:3000,timeout:10000});
-}
-// Disable follow when user drags map
-map.on('dragstart',function(){if(followCar){followCar=false;$('followbtn').textContent='📍';$('followbtn').style.background='#ddd'}});
 
-// ═══════════════════════════════════════════
-// PROXIMITY + AUTO CHECKIN
-// ═══════════════════════════════════════════
-var proxItem=null,proxShown=false;
-function checkProximity(){
-  if(!myPos||allData.length===0)return;
-  var closest=null,minDist=Infinity;
-  allData.forEach(function(d){
-    if(!d.lat||!d.lng||d.status==='goed'||d.status==='vervallen'||d.status==='afgekeurd')return;
-    var dist=map.distance(myPos,[d.lat,d.lng]);
-    if(dist<300&&dist<minDist){closest=d;minDist=dist}
-  });
-  var el=$('prox');
-  if(closest){
-    proxItem=closest;
-    el.querySelector('.prox-dist').textContent='📍 '+Math.round(minDist)+' m';
-    el.querySelector('.prox-name').textContent=closest.zaakonderwerp.substring(0,60);
-    el.style.display='block';
-    // Auto-open popup als je binnen 80m komt
-    if(minDist<80&&!proxShown){proxShown=true;openDetail(closest)}
-  }else{proxItem=null;el.style.display='none';proxShown=false}
-}
-function flyToProx(){if(proxItem){map.flyTo([proxItem.lat,proxItem.lng],17);openDetail(proxItem)}}
+    // Bevestigd door het script: update lokaal
+    if (status) loc.status = parseStatus(status);
+    if (datum) loc.datum = datum;
+    delete nieuweStatus[id];
+    // Bescherm deze wijziging tegen een nog niet-ververste (gecachte) sheet-CSV
+    localOverrides[id] = {status: loc.status, datum: loc.datum, ts: Date.now()};
 
-// Auto checkin: >2 min stilstand binnen 80m van een controle
-function checkAutoCheckin(){
-  if(!myPos||!stillSince||!tripActive||tripPaused)return;
-  var elapsed=(Date.now()-stillSince)/1000;
-  if(elapsed<120)return; // Minder dan 2 minuten
-  // Zoek dichtstbijzijnde controle binnen 80m
-  var closest=null,minDist=Infinity;
-  allData.forEach(function(d){
-    if(!d.lat||!d.lng||d.status==='goed'||d.status==='vervallen'||d.status==='afgekeurd')return;
-    var dist=map.distance(myPos,[d.lat,d.lng]);
-    if(dist<80&&dist<minDist){closest=d;minDist=dist}
-  });
-  if(closest&&closest!==autoCheckedItem){
-    autoCheckedItem=closest;
-    toast('📍 2 min stilstand bij: '+closest.zaakonderwerp.substring(0,40));
-    openDetail(closest);
+    showDp(id, '✅ Opgeslagen in sheet!', '#3fb950');
+
+    // Sync na 2 seconden om te bevestigen
+    setTimeout(async () => { await syncSheets(); }, 2000);
+
+  } catch(e) {
+    statusEl.style.color = '#f85149';
+    statusEl.textContent = e.name === 'AbortError' ? '⚠️ Geen verbinding (time-out), probeer opnieuw' : '⚠️ Fout: ' + e.message;
   }
 }
 
-// ═══════════════════════════════════════════
-// GEOCODING + CSV
-// ═══════════════════════════════════════════
-var gc=JSON.parse(localStorage.getItem('olc_geocache')||'{}');
-function geocode(addr){var key=addr.toLowerCase().trim();if(gc[key])return Promise.resolve(gc[key]);return fetch('https://nominatim.openstreetmap.org/search?format=json&countrycodes=nl&limit=1&q='+encodeURIComponent(addr)).then(function(r){return r.json()}).then(function(j){if(j.length>0){var res={lat:parseFloat(j[0].lat),lng:parseFloat(j[0].lon)};gc[key]=res;localStorage.setItem('olc_geocache',JSON.stringify(gc));return res}return null}).catch(function(){return null})}
-var allData=[],filters={};
-function initFilters(){var saved=localStorage.getItem('olc_filters');if(saved){try{filters=JSON.parse(saved)}catch(e){filters={}}}Object.keys(STATUSES).forEach(function(k){if(filters[k]===undefined)filters[k]=DEFAULT_OFF.indexOf(k)===-1})}
-initFilters();
-function saveFilters(){localStorage.setItem('olc_filters',JSON.stringify(filters))}
-function detectSeparator(text){var fl=text.split('\n')[0];var c=(fl.match(/,/g)||[]).length;var s=(fl.match(/;/g)||[]).length;return s>c?';':','}
-function parseCSV(text){var sep=detectSeparator(text);var lines=text.split('\n');if(lines.length<2)return[];var hdr=parseCSVLine(lines[0],sep);var rows=[];for(var i=1;i<lines.length;i++){if(!lines[i].trim())continue;var vals=parseCSVLine(lines[i],sep);var obj={};hdr.forEach(function(h,idx){obj[h.trim()]=(vals[idx]||'').trim()});rows.push(obj)}return rows}
-function parseCSVLine(line,sep){var result=[],current='',inQ=false;for(var i=0;i<line.length;i++){var c=line[i];if(inQ){if(c==='"'&&line[i+1]==='"'){current+='"';i++}else if(c==='"')inQ=false;else current+=c}else{if(c==='"')inQ=true;else if(c===sep){result.push(current);current=''}else current+=c}}result.push(current);return result}
-function extractAddress(z){var m=z.match(/nabij\s+(.+?)\s+te\s+(\w+)/i)||z.match(/(\S+\s+\d+\S*)\s+te\s+(\w+)/i)||z.match(/te\s+(\w+)/i);if(m&&m.length>=3)return m[1]+', '+m[2]+', Groningen';if(m&&m.length>=2)return m[1]+', Groningen';return null}
-function getCol(r,names){for(var i=0;i<names.length;i++){if(r[names[i]]!==undefined&&r[names[i]]!=='')return r[names[i]]}return''}
-function loadData(){
-  var prg=$('ldgtxt');$('ldg').classList.remove('done');prg.textContent='Data ophalen...';
-  var scriptUrl=config.scriptUrl;
-  if(scriptUrl){
-    prg.textContent='Live data ophalen...';
-    // JSONP als primaire methode — werkt op alle apparaten
-    loadViaJSONP(scriptUrl,prg);
-  } else {
-    loadFromCSV(prg);
+// ═══════════════════════════════════
+//  RIT STATISTIEKEN
+// ═══════════════════════════════════
+function berekenAfstand(la1,lo1,la2,lo2){
+  const R=6371000,dLa=(la2-la1)*Math.PI/180,dLo=(lo2-lo1)*Math.PI/180;
+  const a=Math.sin(dLa/2)**2+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dLo/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function startRit(){ritStart=Date.now();ritKm=0;ritSpeeds=[];prevLat=null;prevLon=null;document.getElementById('ritbar').style.display='block';ritTimer=setInterval(updateRitBar,1000);}
+function stopRit(){if(ritTimer)clearInterval(ritTimer);document.getElementById('ritbar').style.display='none';}
+function updateRitBar(){
+  if(!ritStart)return;
+  const e=Math.floor((Date.now()-ritStart)/1000);
+  document.getElementById('rit-tijd').textContent=`${Math.floor(e/60).toString().padStart(2,'0')}:${(e%60).toString().padStart(2,'0')}`;
+  document.getElementById('rit-km').textContent=ritKm.toFixed(1);
+  const avg=ritSpeeds.length?Math.round(ritSpeeds.reduce((a,b)=>a+b,0)/ritSpeeds.length*3.6):0;
+  document.getElementById('rit-snelheid').textContent=avg;
+  const v=getDagLog().filter(x=>isVandaag(x.aankomst)).length;
+  document.getElementById('vandaag-badge').textContent=`✓ ${v} vandaag`;
+}
+
+// ═══════════════════════════════════
+//  BEZOEK REGISTRATIE
+// ═══════════════════════════════════
+function getDagLog(){try{return JSON.parse(localStorage.getItem(LOG_KEY)||'[]');}catch(e){return[];}}
+function saveDagLog(l){try{localStorage.setItem(LOG_KEY,JSON.stringify(l));}catch(e){}}
+function isVandaag(ts){const d=new Date(ts),n=new Date();return d.getDate()===n.getDate()&&d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear();}
+function startBezoek(loc){
+  if(huidigBezoek&&huidigBezoek.loc.id===loc.id)return;
+  if(huidigBezoek)sluitBezoek();
+  const aankomst=Date.now();huidigBezoek={loc,aankomst,timerInterval:null};
+  document.getElementById('bezoek-naam').textContent=loc.naam;
+  document.getElementById('bezoek-tijd').textContent=`Aankomst: ${new Date(aankomst).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}`;
+  document.getElementById('bezoek-popup').style.display='block';
+  huidigBezoek.timerInterval=setInterval(()=>{
+    const el=Math.floor((Date.now()-aankomst)/1000);
+    document.getElementById('bezoek-timer').textContent=`${Math.floor(el/60).toString().padStart(2,'0')}:${(el%60).toString().padStart(2,'0')}`;
+  },1000);
+}
+function sluitBezoek(){
+  if(!huidigBezoek)return;
+  const vertrek=Date.now(),duurSec=Math.floor((vertrek-huidigBezoek.aankomst)/1000);
+  if(huidigBezoek.timerInterval)clearInterval(huidigBezoek.timerInterval);
+  document.getElementById('bezoek-popup').style.display='none';
+  if(duurSec>=30){const log=getDagLog();log.push({id:huidigBezoek.loc.id,naam:huidigBezoek.loc.naam,adres:`${huidigBezoek.loc.straat} ${huidigBezoek.loc.nr}, ${huidigBezoek.loc.plaats}`,status:huidigBezoek.loc.status,aankomst:huidigBezoek.aankomst,vertrek,duurSec});saveDagLog(log);}
+  huidigBezoek=null;updateRitBar();
+}
+
+// ═══════════════════════════════════
+//  GPS AUTO (KIA)
+// ═══════════════════════════════════
+function carSVG(hdg){
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 38 38" style="transform:rotate(${hdg}deg);transform-origin:center;filter:drop-shadow(0 2px 4px rgba(88,166,255,.5));">
+    <circle cx="19" cy="19" r="18" fill="#0d1117" stroke="#58a6ff" stroke-width="2"/>
+    <rect x="12" y="7" width="14" height="24" rx="5" ry="5" fill="white"/>
+    <rect x="13.5" y="9" width="11" height="6" rx="2" fill="#58a6ff" opacity=".7"/>
+    <rect x="13.5" y="23" width="11" height="5" rx="2" fill="#58a6ff" opacity=".5"/>
+    <line x1="13" y1="15.5" x2="25" y2="15.5" stroke="#aaa" stroke-width=".8"/>
+    <text x="19" y="21.5" text-anchor="middle" font-family="Arial" font-size="4.5" font-weight="bold" fill="#0d1117" letter-spacing=".5">KIA</text>
+    <rect x="9" y="9" width="3.5" height="5.5" rx="1.2" fill="#333"/>
+    <rect x="25.5" y="9" width="3.5" height="5.5" rx="1.2" fill="#333"/>
+    <rect x="9" y="23.5" width="3.5" height="5.5" rx="1.2" fill="#333"/>
+    <rect x="25.5" y="23.5" width="3.5" height="5.5" rx="1.2" fill="#333"/>
+  </svg>`;
+}
+
+async function requestWakeLock(){try{if('wakeLock' in navigator){wakeLock=await navigator.wakeLock.request('screen');document.getElementById('wakelock-badge').style.display='block';wakeLock.addEventListener('release',()=>document.getElementById('wakelock-badge').style.display='none');}}catch(e){}}
+function releaseWakeLock(){if(wakeLock){wakeLock.release();wakeLock=null;}document.getElementById('wakelock-badge').style.display='none';}
+document.addEventListener('visibilitychange',async()=>{if(wakeLock!==null&&document.visibilityState==='visible'&&gpsOn)await requestWakeLock();});
+
+function toggleGPS(){gpsOn?stopGPS():startGPS();}
+async function startGPS(){
+  if(!navigator.geolocation){alert('GPS niet beschikbaar.');return;}
+  await requestWakeLock();startRit();
+  gpsWatcher=navigator.geolocation.watchPosition(pos=>{
+    const{latitude:la,longitude:lo,heading:hd,speed:sp}=pos.coords;
+    const hdg=(hd!=null&&!isNaN(hd))?hd:myHeading;
+    mySpeed=sp||0;if(mySpeed>0.5)ritSpeeds.push(mySpeed);
+    if(prevLat!==null){const d=berekenAfstand(prevLat,prevLon,la,lo);if(d<500)ritKm+=d/1000;}
+    prevLat=la;prevLon=lo;myLat=la;myLon=lo;myHeading=hdg;
+    const icon=L.divIcon({html:carSVG(hdg),iconSize:[38,38],iconAnchor:[19,19],className:''});
+    if(carMarker){
+      carMarker.setLatLng([la,lo]);carMarker.setIcon(icon);
+      // Auto altijd gecentreerd houden tijdens rijden
+      map.panTo([la,lo],{animate:true,duration:0.5,easeLinearity:0.5});
+    }
+    else{carMarker=L.marker([la,lo],{icon,zIndexOffset:3000,interactive:false,pane:'markers'}).addTo(map);map.setView([la,lo],15);}
+    checkNearby(la,lo);checkBezoek(la,lo);
+  },e=>console.warn('GPS:',e),{enableHighAccuracy:true,maximumAge:2000,timeout:10000});
+  gpsOn=true;document.getElementById('bgps').classList.add('on');document.getElementById('bgps').textContent='🚗 Rijden aan';
+}
+function stopGPS(){
+  if(gpsWatcher)navigator.geolocation.clearWatch(gpsWatcher);
+  if(carMarker){map.removeLayer(carMarker);carMarker=null;}
+  sluitBezoek();stopRit();releaseWakeLock();
+  gpsOn=false;document.getElementById('bgps').classList.remove('on');document.getElementById('bgps').textContent='🚗 Rijden';
+}
+
+// ═══════════════════════════════════
+//  NABIJHEIDSDETECTIE
+// ═══════════════════════════════════
+function checkNearby(la,lo){
+  if(Date.now()-lastAlertTime>25000){
+    const todo=LOCS.filter(l=>st(l)==='todo'&&l.lat&&l.lon);
+    let best=null,minD=Infinity;
+    todo.forEach(l=>{const d=berekenAfstand(la,lo,l.lat,l.lon);if(d<minD){minD=d;best=l;}});
+    if(best&&minD<=PROX_ALERT&&!alertGetoond.has(best.id)){
+      lastAlertTime=Date.now();alertLoc=best;alertGetoond.add(best.id);
+      document.getElementById('alert-text').innerHTML=`<strong>${best.naam}</strong><br>${best.straat} ${best.nr}, ${best.plaats}<br><br>📏 <strong>${Math.round(minD)}m</strong>`;
+      document.getElementById('alert').style.display='block';
+      map.setView([best.lat,best.lon],17,{animate:true});
+    }
+  }
+  if(Date.now()-lastHerAlertTime>30000){
+    const her=LOCS.filter(l=>(st(l)==='her'||st(l)==='fout')&&l.lat&&l.lon);
+    let best=null,minD=Infinity;
+    her.forEach(l=>{const d=berekenAfstand(la,lo,l.lat,l.lon);if(d<minD){minD=d;best=l;}});
+    if(best&&minD<=PROX_ALERT&&!herAlertGetoond.has(best.id)){
+      lastHerAlertTime=Date.now();herAlertGetoond.add(best.id);
+      document.getElementById('her-alert-text').textContent=`⚠️ Hercontrole: ${best.naam} — ${Math.round(minD)}m`;
+      document.getElementById('her-alert').style.display='block';
+      setTimeout(()=>document.getElementById('her-alert').style.display='none',8000);
+    }
   }
 }
-function loadViaJSONP(scriptUrl,prg){
-  var cbName='olcData_'+Date.now();
-  var timeout=setTimeout(function(){
-    if(window[cbName]){
-      delete window[cbName];
-      console.log('JSONP timeout, probeer fetch');
-      // Fallback naar fetch
-      fetch(scriptUrl+'?action=getData',{redirect:'follow'})
-      .then(function(r){return r.text()})
-      .then(function(text){
-        text=text.trim();
-        if(text.charAt(0)==='{'||text.charAt(0)==='['){
-          var result=JSON.parse(text);
-          if(result.ok){processRows(result.rows,prg);return}
+function checkBezoek(la,lo){
+  const dichtste=LOCS.filter(l=>l.lat&&l.lon).reduce((best,l)=>{const d=berekenAfstand(la,lo,l.lat,l.lon);return(!best||d<best.d)?{l,d}:best;},null);
+  if(!dichtste||dichtste.d>PROX_BEZOEK){
+    if(stilstandTimer){clearTimeout(stilstandTimer);stilstandTimer=null;stilstandLoc=null;}
+    if(huidigBezoek&&berekenAfstand(la,lo,huidigBezoek.loc.lat,huidigBezoek.loc.lon)>150)sluitBezoek();
+    return;
+  }
+  const loc=dichtste.l;
+  if(stilstandLoc?.id!==loc.id){
+    if(stilstandTimer)clearTimeout(stilstandTimer);
+    stilstandLoc=loc;
+    stilstandTimer=setTimeout(()=>{if(mySpeed<2)startBezoek(loc);},STILSTAND_MS);
+  }
+}
+function navToAlert(){if(alertLoc)navTo(alertLoc.lat,alertLoc.lon);}
+function closeAlert(){document.getElementById('alert').style.display='none';if(myLat&&myLon)map.setView([myLat,myLon],15,{animate:true});}
+
+// ═══════════════════════════════════
+//  DAGRAPPORT
+// ═══════════════════════════════════
+function toonRapport(){
+  const log=getDagLog().filter(v=>isVandaag(v.aankomst));
+  document.getElementById('rapport-datum').textContent=new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});
+  const body=document.getElementById('rapport-body');body.innerHTML='';
+  if(log.length===0){body.innerHTML='<p style="color:#6e7681;font-size:12px;text-align:center;margin-top:30px;">Nog geen bezoeken vandaag.</p>';}
+  else{log.forEach(v=>{
+    const aan=new Date(v.aankomst).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+    const vert=new Date(v.vertrek).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+    const dm=Math.floor(v.duurSec/60),ds=v.duurSec%60;
+    const sc=BCLS[v.status||'todo']||'bw';
+    const sl=LBL[v.status||'todo']||v.status;
+    body.innerHTML+=`<div class="rapport-item"><div class="rapport-naam">${v.naam}</div><div class="rapport-meta">📍 ${v.adres}<br>🕐 ${aan} → ${vert} &nbsp;⏱ ${dm>0?`${dm}m ${ds}s`:`${ds}s`}</div><span class="rapport-status badge ${sc}">${sl}</span></div>`;
+  });}
+  const tot=log.reduce((s,v)=>s+v.duurSec,0);
+  document.getElementById('rs-n').textContent=log.length;
+  document.getElementById('rs-tijd').textContent=Math.floor(tot/60)>0?`${Math.floor(tot/60)} min`:`${tot}s`;
+  document.getElementById('rs-km').textContent=ritKm.toFixed(1)+' km';
+  document.getElementById('rapport').style.display='flex';
+}
+function sluitRapport(){document.getElementById('rapport').style.display='none';}
+
+// ═══════════════════════════════════
+//  OVERIGE FUNCTIES
+// ═══════════════════════════════════
+function toggleFp(){const p=document.getElementById('fp'),open=p.style.display==='block';p.style.display=open?'none':'block';document.getElementById('bfp').classList.toggle('on',!open);if(!open)document.getElementById('dp').style.display='none';}
+function zoomAll(){const v=LOCS.filter(l=>l.lat&&l.lon);if(v.length)map.fitBounds(L.latLngBounds(v.map(l=>[l.lat,l.lon])),{padding:[30,30]});}
+function zoomTodo(){const v=LOCS.filter(l=>st(l)==='todo'&&l.lat&&l.lon);if(v.length)map.fitBounds(L.latLngBounds(v.map(l=>[l.lat,l.lon])),{padding:[40,40]});}
+map.on('click',()=>closeDp());
+
+// ═══════════════════════════════════
+//  OPSTARTEN & REFRESH
+// ═══════════════════════════════════
+async function refreshAll(){
+  document.getElementById('loading').style.display='flex';
+  document.getElementById('loadmsg').textContent='Gegevens ophalen uit Google Sheets...';
+  document.getElementById('loadbar-fill').style.width='0%';
+  try{
+    const raw=await loadFromSheet();
+    LOCS=await geocodeAll(raw);
+    // Zorg dat herDatum altijd van raw data komt
+    LOCS.forEach(loc=>{const r=raw.find(r=>r.naam===loc.naam);if(r){loc.herDatum=r.herDatum;loc.datum=r.datum;loc.status=r.status;loc.opmerking=r.opmerking;loc.lgwDatum=r.lgwDatum;loc.zaknummer=r.zaknummer;loc.oppassen=r.oppassen;}});
+    document.getElementById('loading').style.display='none';
+    document.getElementById('syncbadge').textContent=`🕐 ${new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})} · ${LOCS.length} bedrijven`;
+    render();zoomAll();
+  }catch(e){
+    console.error(e);
+    document.getElementById('loadmsg').textContent='⚠ '+e.message;
+    document.getElementById('loading').style.display='none';
+    render();
+  }
+}
+
+async function syncSheets(){
+  try{
+    const raw=await loadFromSheet();
+    raw.forEach(r=>{
+      const ex=LOCS.find(l=>l.naam===r.naam);
+      if(!ex)return;
+      const ov=localOverrides[ex.id];
+      if(ov){
+        if(Date.now()-ov.ts>OVERRIDE_GRACE_MS){
+          // Grace-periode voorbij: sheet mag nu leidend zijn, override opruimen
+          delete localOverrides[ex.id];
+        }else if(r.status===ov.status){
+          // Sheet is inmiddels bijgewerkt en komt overeen: override niet meer nodig
+          delete localOverrides[ex.id];
+        }else{
+          // Sheet-CSV is nog niet ververst (gecachet) — behoud onze lokale status/datum
+          ex.herDatum=r.herDatum;ex.opmerking=r.opmerking;ex.lgwDatum=r.lgwDatum;ex.zaknummer=r.zaknummer;ex.oppassen=r.oppassen;
+          return;
         }
-        throw new Error('Geen geldige JSON');
-      })
-      .catch(function(){
-        console.log('Fetch ook mislukt, CSV laden');
-        loadFromCSV(prg);
-      });
-    }
-  },10000);
-  window[cbName]=function(result){
-    clearTimeout(timeout);
-    delete window[cbName];
-    if(!result||!result.ok){console.log('JSONP data fout');loadFromCSV(prg);return}
-    console.log('Data via JSONP OK:',result.count,'rijen');
-    processRows(result.rows,prg);
-  };
-  var sc=document.createElement('script');
-  sc.src=scriptUrl+'?action=getData&callback='+cbName;
-  sc.onerror=function(){
-    clearTimeout(timeout);
-    if(window[cbName]){
-      delete window[cbName];
-      console.log('JSONP script error, CSV laden');
-      loadFromCSV(prg);
-    }
-  };
-  document.body.appendChild(sc);
-  setTimeout(function(){try{document.body.removeChild(sc)}catch(e){}},15000);
-}
-function loadFromCSV(prg){
-  fetch(config.csvUrl||DEFAULT_CSV).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(function(text){
-    var rows=parseCSV(text);
-    prg.textContent=rows.length+' rijen, verwerken...';
-    processRows(rows,prg);
-  }).catch(function(e){$('ldgtxt').textContent='Fout: '+e.message;toast('❌ Laden mislukt');setTimeout(function(){$('ldg').classList.add('done')},3000)});
-}
-function formatDatum(v){
-  if(!v)return'';
-  var s=String(v).trim();
-  // Als het al dd-MM-yyyy of dd-M-yyyy format is, laat het
-  if(/^\d{1,2}-\d{1,2}-\d{4}$/.test(s))return s;
-  // Probeer als Date te parsen (voor JavaScript Date strings)
-  var d=new Date(s);
-  if(!isNaN(d.getTime())){
-    var dag=d.getDate();var maand=d.getMonth()+1;var jaar=d.getFullYear();
-    return dag+'-'+maand+'-'+jaar;
-  }
-  // Anders gewoon teruggeven
-  return s;
-}
-function processRows(rows,prg){
-  allData=[];var queue=[];
-  for(var i=0;i<rows.length;i++){
-    var r=rows[i];
-    var zaak=getCol(r,['Zaakonderwerp','zaakonderwerp']);
-    var adres=getCol(r,['Adres','adres']);
-    if(!zaak&&!adres)continue;
-    var item={
-      nr:getCol(r,['Nummer','nummer','Aantal'])||(i+1),
-      vzn:getCol(r,['Vergunning_ZN','vergunning_zn','Vergunning ZN']),
-      ozn:getCol(r,['Oplever_ZN','oplever_zn','Oplever ZN']),
-      zaakonderwerp:zaak,adres:adres,
-      lat:parseNL(getCol(r,['Lat','lat','Latitude'])),
-      lng:parseNL(getCol(r,['Lng','lng','Lon','lon','Longitude'])),
-      status:mapStatus(getCol(r,['Status','status','Gecontroleerd','Actie'])),
-      datum_aanvraag:formatDatum(getCol(r,['Datum_aanvraag','datum_aanvraag','Datum aanvraag'])),
-      datum_controle:formatDatum(getCol(r,['Datum_controle','datum_controle','Datum controle'])),
-      controleur:getCol(r,['Controleur','controleur']),
-      notitie:getCol(r,['Notitie','notitie','Opmerkingen']),
-      brief_geo:getCol(r,['Brief verzonden GEO','brief_verzonden_geo','Brief_verzonden_GEO','Brief GEO']),
-      _row:i+2
-    };
-    if(!item.adres&&zaak)item.adres=extractAddress(zaak)||'';
-    if(item.lat&&item.lng)allData.push(item);
-    else if(item.adres)queue.push(item);
-    else allData.push(item);
-  }
-  if(queue.length>0){
-    geocodeQueue(queue,prg).then(function(){finishLoad()});
-  } else {
-    finishLoad();
-  }
-}
-function finishLoad(){
-  toast('✅ '+allData.length+' controles geladen');
-  apply();buildFilters();
-  var coords=allData.filter(function(d){return d.lat&&d.lng}).map(function(d){return[d.lat,d.lng]});
-  if(coords.length>0)map.fitBounds(L.latLngBounds(coords).pad(0.1));
-  $('ldg').classList.add('done');
-}
-function geocodeQueue(queue,prg){var i=0;function next(){if(i>=queue.length)return Promise.resolve();var item=queue[i];prg.textContent='Geocoderen '+(i+1)+'/'+queue.length;return geocode(item.adres).then(function(geo){if(geo){item.lat=geo.lat;item.lng=geo.lng}allData.push(item);i++;if(!gc[item.adres.toLowerCase().trim()])return new Promise(function(r){setTimeout(r,1100)}).then(next);return next()})}return next()}
-
-// ═══════════════════════════════════════════
-// RENDER
-// ═══════════════════════════════════════════
-function makeIcon(status){var s=STATUSES[status]||STATUSES.todo;return L.divIcon({className:'',html:'<div style="width:28px;height:28px;border-radius:50%;background:'+s.color+';border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.3)">'+s.sym+'</div>',iconSize:[28,28],iconAnchor:[14,14]})}
-function apply(){clusterGroup.clearLayers();var search=($('srch')?$('srch').value:'').toLowerCase();var visible=allData.filter(function(d){if(!d.lat||!d.lng)return false;if(!filters[d.status])return false;if(search&&d.zaakonderwerp.toLowerCase().indexOf(search)===-1&&d.adres.toLowerCase().indexOf(search)===-1)return false;return true});visible.forEach(function(d){var m=L.marker([d.lat,d.lng],{icon:makeIcon(d.status)});m.on('click',function(){openDetail(d)});d._m=m;clusterGroup.addLayer(m)});var total=allData.length;var done=allData.filter(function(d){return d.status==='goed'||d.status==='vervallen'||d.status==='afgekeurd'}).length;var todo=allData.filter(function(d){return d.status==='todo'||d.status==='nietbegonnen'||d.status==='uitvoering'}).length;var pct=total>0?Math.round(done/total*100):0;$('pfill').style.width=pct+'%';$('ptxt').textContent='✅ '+done+' afgehandeld | 📋 '+todo+' te doen | Totaal: '+total+' ('+pct+'%)';var list=$('llist');list.innerHTML='';$('lcnt').textContent='('+visible.length+' van '+allData.length+')';visible.forEach(function(d){var s=STATUSES[d.status]||STATUSES.todo;var div=document.createElement('div');div.className='li';div.innerHTML='<div class="ldot" style="width:20px;height:20px;border-radius:50%;background:'+s.color+';display:flex;align-items:center;justify-content:center;font-size:11px">'+s.sym+'</div><div class="ltxt"><b>'+d.zaakonderwerp.substring(0,60)+'</b><span>'+(d.adres||'Geen adres')+'</span></div>';div.onclick=(function(dd){return function(){map.flyTo([dd.lat,dd.lng],17);openDetail(dd);$('lp').classList.remove('open')}})(d);list.appendChild(div)})}
-function buildFilters(){var el=$('filters');el.innerHTML='';Object.keys(STATUSES).forEach(function(k){var v=STATUSES[k];var cnt=allData.filter(function(d){return d.status===k}).length;var lbl=document.createElement('label');lbl.className='fchk';lbl.innerHTML='<input type="checkbox" '+(filters[k]?'checked':'')+' data-st="'+k+'"><div class="fdot" style="background:'+v.color+'">'+v.sym+'</div> '+v.label+' <span style="color:#aaa;margin-left:auto">'+cnt+'</span>';lbl.querySelector('input').addEventListener('change',function(e){filters[e.target.getAttribute('data-st')]=e.target.checked;saveFilters();apply()});el.appendChild(lbl)})}
-
-// ═══════════════════════════════════════════
-// DETAIL + STATUS
-// ═══════════════════════════════════════════
-var currentItem=null;
-function openDetail(d){
-  currentItem=d;var s=STATUSES[d.status]||STATUSES.todo;
-  var btns='';Object.keys(STATUSES).forEach(function(k){var v=STATUSES[k];btns+='<button class="sbtn '+(d.status===k?'act':'')+'" onclick="changeStatus(\''+k+'\')">'+v.sym+' '+v.label+'</button>'});
-  var briefGeoCheck=d.brief_geo&&(d.brief_geo.toLowerCase()==='ja'||d.brief_geo==='1');
-  var geoBtn='';
-  if(d.status==='goed'&&!briefGeoCheck)geoBtn='<button onclick="openGeobeheer(currentItem)" style="display:block;width:100%;padding:12px;background:#27ae60;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;margin-top:10px">📮 Melding Geobeheer versturen</button>';
-  else if(d.status==='goed'&&briefGeoCheck)geoBtn='<div style="display:flex;align-items:center;gap:6px;margin-top:10px;padding:10px;background:#eafaf1;border-radius:10px;font-size:13px;color:#27ae60;font-weight:600">✅ Brief verzonden naar Geobeheer</div>';
-  $('mc').innerHTML='<h3 style="display:flex;align-items:center;gap:8px"><span style="font-size:20px">'+s.sym+'</span><span style="flex:1;font-size:14px">'+d.zaakonderwerp+'</span></h3>'
-    +'<div class="dr"><span class="dl">Vergunning ZN</span><span class="dv">'+(d.vzn||'-')+'</span></div>'
-    +'<div class="dr"><span class="dl">Oplever ZN</span><span class="dv">'+(d.ozn||'-')+'</span></div>'
-    +'<div class="dr"><span class="dl">Adres</span><span class="dv">'+(d.adres||'-')+'</span></div>'
-    +'<div class="dr"><span class="dl">Datum aanvraag</span><span class="dv">'+(d.datum_aanvraag||'-')+'</span></div>'
-    +'<div class="dr"><span class="dl">Datum controle</span><span class="dv">'+(d.datum_controle||'-')+'</span></div>'
-    +'<div class="dr"><span class="dl">Controleur</span><span class="dv">'+(d.controleur||'-')+'</span></div>'
-    +'<div class="dr"><span class="dl">Status</span><span class="dv" style="color:'+s.color+';font-weight:700">'+s.label+'</span></div>'
-    +'<div class="dr"><span class="dl">Brief verzonden GEO</span><span class="dv">'+(briefGeoCheck?'<span style="color:#27ae60">✅</span> Ja':'<span style="color:#e67e22">⬜</span> Nee')+'</span></div>'
-    +'<div style="margin-top:14px"><b style="font-size:13px;color:var(--nz)">Status wijzigen:</b><br><div style="margin-top:6px;display:flex;flex-wrap:wrap">'+btns+'</div></div>'
-    +geoBtn
-    +'<div style="margin-top:10px"><b style="font-size:13px;color:var(--nz)">Notitie:</b><textarea class="ntxt" id="ntxt" placeholder="Opmerkingen...">'+(d.notitie||'')+'</textarea><button onclick="saveNote()" style="margin-top:6px;padding:6px 16px;background:var(--nz);color:#fff;border:none;border-radius:6px;font-size:13px;cursor:pointer">💾 Notitie opslaan</button></div>'
-    +'<button class="navbtn" onclick="window.open(\'https://maps.google.com/?daddr='+d.lat+','+d.lng+'\',\'_blank\')">🧭 Navigeer hierheen</button>'
-    +'<button onclick="closeModal()" style="display:block;width:100%;padding:10px;margin-top:8px;background:#eee;border:none;border-radius:10px;font-size:14px;cursor:pointer">Sluiten</button>';
-  $('mdl').classList.add('show');
-}
-function closeModal(){$('mdl').classList.remove('show')}
-function changeStatus(ns){
-  if(!currentItem)return;var old=currentItem.status;
-  currentItem.status=ns;currentItem.datum_controle=new Date().toLocaleDateString('nl-NL');currentItem.controleur='Remko Meijer';
-  openDetail(currentItem);apply();buildFilters();
-  dayLog.push({time:new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}),zaak:currentItem.zaakonderwerp.substring(0,50),from:(STATUSES[old]||{}).label||old,to:(STATUSES[ns]||{}).label||ns,lat:currentItem.lat,lng:currentItem.lng,vzn:currentItem.vzn||'',ozn:currentItem.ozn||'',status:ns});
-  localStorage.setItem('olc_daylog',JSON.stringify(dayLog));
-  writeToSheet(currentItem,'status');toast('✅ Status → '+STATUSES[ns].label);
-  if(ns==='goed')setTimeout(function(){openGeobeheer(currentItem)},600);
-}
-function saveNote(){if(!currentItem)return;currentItem.notitie=$('ntxt').value;writeToSheet(currentItem,'notitie');toast('💾 Notitie opgeslagen')}
-
-// ═══════════════════════════════════════════
-// APPS SCRIPT
-// ═══════════════════════════════════════════
-function writeToSheet(item,field){
-  var url=config.scriptUrl;if(!url){toast('⚠️ Geen Apps Script URL');return}
-  var p='?action=update&row='+item._row
-    +'&nr='+encodeURIComponent(item.nr||'')
-    +'&vzn='+encodeURIComponent(item.vzn||'')
-    +'&ozn='+encodeURIComponent(item.ozn||'')
-    +'&status='+encodeURIComponent((STATUSES[item.status]||{}).label||'')
-    +'&notitie='+encodeURIComponent(item.notitie||'')
-    +'&datum_controle='+encodeURIComponent(item.datum_controle||'')
-    +'&controleur='+encodeURIComponent('Remko Meijer')
-    +'&brief_geo='+encodeURIComponent(item.brief_geo||'')
-    +'&field='+encodeURIComponent(field);
-  var fullUrl=url+p;
-  // JSONP methode (bewezen werkend op iPad)
-  var cbName='olcWrite_'+Date.now();
-  var writeTimeout=setTimeout(function(){
-    delete window[cbName];
-    console.log('Write JSONP timeout, backup methodes');
-    // Backup: iframe + image
-    var iframe=document.createElement('iframe');iframe.style.display='none';iframe.src=fullUrl;
-    document.body.appendChild(iframe);
-    setTimeout(function(){try{document.body.removeChild(iframe)}catch(e){}},15000);
-    var img=new Image();img.src=fullUrl;
-  },8000);
-  window[cbName]=function(result){
-    clearTimeout(writeTimeout);
-    delete window[cbName];
-    if(result&&result.ok){console.log('Sheet update OK:',result.message)}
-    else{console.log('Sheet update fout:',result)}
-  };
-  var sc=document.createElement('script');
-  sc.src=fullUrl+'&callback='+cbName;
-  sc.onerror=function(){
-    clearTimeout(writeTimeout);
-    delete window[cbName];
-    console.log('Write script error, backup methodes');
-    var iframe=document.createElement('iframe');iframe.style.display='none';iframe.src=fullUrl;
-    document.body.appendChild(iframe);
-    setTimeout(function(){try{document.body.removeChild(iframe)}catch(e){}},15000);
-    var img=new Image();img.src=fullUrl;
-  };
-  document.body.appendChild(sc);
-  setTimeout(function(){try{document.body.removeChild(sc)}catch(e){}},15000);
+      }
+      ex.status=r.status;ex.datum=r.datum;ex.herDatum=r.herDatum;ex.opmerking=r.opmerking;ex.lgwDatum=r.lgwDatum;ex.zaknummer=r.zaknummer;ex.oppassen=r.oppassen;
+    });
+    const nieuw=raw.filter(r=>!LOCS.find(l=>l.naam===r.naam));
+    if(nieuw.length>0){const g=await geocodeAll(nieuw);LOCS=[...LOCS,...g];}
+    alertGetoond.clear();herAlertGetoond.clear();
+    document.getElementById('syncbadge').textContent=`🕐 ${new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}`;
+    render();
+  }catch(e){console.warn('Sync:',e);}
 }
 
-// ═══════════════════════════════════════════
-// GEOBEHEER
-// ═══════════════════════════════════════════
-var geoItem=null;
-function wgs84toRD(lat,lng){var dLat=0.36*(lat-52.15517440);var dLng=0.36*(lng-5.38720621);var X=155029.13+(-0.00738*dLat)+(190094.945*dLng)+(-11832.228*dLat*dLng)+(-114.221*dLng*dLng*dLng)+(-32.391*dLat*dLat*dLng);var Y=463099.98+(309056.544*dLat)+(3638.893*dLng)+(73.077*dLat*dLng*dLng)+(-157.984*dLat*dLat*dLat)+(59.788*dLat*dLng)+(0.433*dLng*dLng*dLng)+(-6.439*dLat*dLat*dLng);return{x:Math.round(X*100)/100,y:Math.round(Y*100)/100}}
-function fmtRD(v){return String(v).replace('.',',')}
-
-function gSaveDraft(){
-  if(!geoItem)return;
-  var key='olc_geo_'+(geoItem.ozn||geoItem.vzn||geoItem._row);
-  var draft={
-    type:$('g-type').value,geoAan:$('g-geo-aan').checked,
-    rdx:$('g-rdx').value,rdy:$('g-rdy').value,
-    ohGewoon:$('g-oh-gewoon').checked,ohBuitengewoon:$('g-oh-buitengewoon').checked,ohWie:$('g-oh-wie').value,
-    extra:$('g-extra').value,
-    d_actie:$('g-d-actie').value,d_mat:$('g-d-mat').value,d_dia:$('g-d-dia').value,d_len:$('g-d-len').value,
-    dam_actie:$('g-dam-actie').value,dam_mat:$('g-dam-mat').value,
-    wg_len:$('g-wg-len').value,wg_br:$('g-wg-br').value,
-    st_actie:$('g-st-actie').value,st_type:$('g-st-type').value,st_len:$('g-st-len').value,st_br:$('g-st-br').value,
-    be_actie:$('g-be-actie').value,be_mat:$('g-be-mat').value,be_len:$('g-be-len').value,
-    br_actie:$('g-br-actie').value,br_over:$('g-br-over').value,br_br:$('g-br-br').value,
-    ui_actie:$('g-ui-actie').value,ui_type:$('g-ui-type').value,
-    bor_richting:$('g-bor-richting').value,
-    ok_actie:$('g-ok-actie').value,ok_len:$('g-ok-len').value,ok_br:$('g-ok-br').value,
-    bo_actie:$('g-bo-actie').value,bo_aantal:$('g-bo-aantal').value,bo_soort:$('g-bo-soort').value,
-    ov_txt:$('g-ov-txt').value
-  };
-  localStorage.setItem(key,JSON.stringify(draft));
-}
-function gLoadDraft(item){
-  var key='olc_geo_'+(item.ozn||item.vzn||item._row);
-  var s=localStorage.getItem(key);
-  if(!s)return false;
-  try{var d=JSON.parse(s);
-    if(d.type){$('g-type').value=d.type;gShowCond();$('g-geo-aan').checked=(d.geoAan!==undefined)?d.geoAan:(GEO_DEFAULT_OFF.indexOf(d.type)<0);gApplyGeo()}
-    if(d.rdx)$('g-rdx').value=d.rdx;if(d.rdy)$('g-rdy').value=d.rdy;
-    if(d.ohGewoon)$('g-oh-gewoon').checked=d.ohGewoon;if(d.ohBuitengewoon)$('g-oh-buitengewoon').checked=d.ohBuitengewoon;if(d.ohWie)$('g-oh-wie').value=d.ohWie;
-    if(d.extra)$('g-extra').value=d.extra;
-    if(d.d_actie)$('g-d-actie').value=d.d_actie;if(d.d_mat)$('g-d-mat').value=d.d_mat;
-    if(d.d_dia)$('g-d-dia').value=d.d_dia;if(d.d_len)$('g-d-len').value=d.d_len;
-    if(d.dam_actie)$('g-dam-actie').value=d.dam_actie;if(d.dam_mat)$('g-dam-mat').value=d.dam_mat;
-    if(d.wg_len)$('g-wg-len').value=d.wg_len;if(d.wg_br)$('g-wg-br').value=d.wg_br;
-    if(d.st_actie)$('g-st-actie').value=d.st_actie;if(d.st_type)$('g-st-type').value=d.st_type;
-    if(d.st_len)$('g-st-len').value=d.st_len;if(d.st_br)$('g-st-br').value=d.st_br;
-    if(d.be_actie)$('g-be-actie').value=d.be_actie;if(d.be_mat)$('g-be-mat').value=d.be_mat;
-    if(d.be_len)$('g-be-len').value=d.be_len;
-    if(d.br_actie)$('g-br-actie').value=d.br_actie;if(d.br_over)$('g-br-over').value=d.br_over;
-    if(d.br_br)$('g-br-br').value=d.br_br;
-    if(d.ui_actie)$('g-ui-actie').value=d.ui_actie;if(d.ui_type)$('g-ui-type').value=d.ui_type;
-    if(d.bor_richting)$('g-bor-richting').value=d.bor_richting;
-    if(d.ok_actie)$('g-ok-actie').value=d.ok_actie;if(d.ok_len)$('g-ok-len').value=d.ok_len;if(d.ok_br)$('g-ok-br').value=d.ok_br;
-    if(d.bo_actie)$('g-bo-actie').value=d.bo_actie;if(d.bo_aantal)$('g-bo-aantal').value=d.bo_aantal;if(d.bo_soort)$('g-bo-soort').value=d.bo_soort;
-    if(d.ov_txt)$('g-ov-txt').value=d.ov_txt;
-    return true;
-  }catch(e){return false}
-}
-function gDeleteDraft(item){
-  var key='olc_geo_'+(item.ozn||item.vzn||item._row);
-  localStorage.removeItem(key);
-}
-
-function openGeobeheer(item){
-  geoItem=item;closeModal();
-  $('g-zn').value=item.ozn||item.vzn||'';
-  $('g-omschr').value=item.zaakonderwerp||'';
-  if(item.lat&&item.lng){var rd=wgs84toRD(item.lat,item.lng);$('g-rdx').value=fmtRD(rd.x);$('g-rdy').value=fmtRD(rd.y)}
-  else{$('g-rdx').value='';$('g-rdy').value=''}
-  // Reset velden
-  $('g-type').selectedIndex=0;$('g-geo-aan').checked=true;$('g-oh-gewoon').checked=false;$('g-oh-buitengewoon').checked=false;$('g-oh-wie').selectedIndex=0;$('g-extra').value='';
-  document.querySelectorAll('.gcond').forEach(function(el){el.classList.remove('show')});
-  // Laad opgeslagen concept
-  var hasDraft=gLoadDraft(item);
-  if(hasDraft)toast('📝 Concept geladen');
-  gLoadPhotos(item);
-  gUpdatePreview();$('geo').classList.add('show');
-  setTimeout(function(){gShowMiniMap()},400);
-}
-function gShowCond(){document.querySelectorAll('.gcond').forEach(function(el){el.classList.remove('show')});var type=$('g-type').value;var gm={'Duiker':'gc-duiker','Dam':'gc-dam','Watergang graven':'gc-wg','Watergang dempen':'gc-wg','Watergang verbreden':'gc-wg','Steiger':'gc-steiger','Beschoeiing':'gc-besch','Brug':'gc-brug','Overkapping':'gc-overk','Boring':'gc-boring','Bomen planten en snoeien':'gc-bomen','Vijver':'gc-overig','Uitstroomvoorziening':'gc-uitstr','Overig':'gc-overig'};if(gm[type])$(gm[type]).classList.add('show');gApplyGeo()}
-var GEO_DEFAULT_OFF=['Bomen planten en snoeien','Boring','Overkapping'];
-var MAIL_GEO='geo-gegevensbeheer@noorderzijlvest.nl',MAIL_VERG='vergunningen@noorderzijlvest.nl';
-function gTypeChanged(){
-  var t=$('g-type').value;
-  $('g-geo-aan').checked=GEO_DEFAULT_OFF.indexOf(t)<0;
-  gShowCond();
-}
-function gApplyGeo(){
-  var geo=$('g-geo-aan').checked;
-  $('gcard-rd').style.display=geo?'':'none';
-  $('gcard-oh').style.display=geo?'':'none';
-  $('g-geo-hint').textContent=geo?('Naar: '+MAIL_GEO+' (cc: '+MAIL_VERG+')'):('Naar: '+MAIL_VERG+' (alleen vergunningen)');
-  gUpdatePreview();
-}
-function gBuildBody(){
-  var zn=$('g-zn').value,type=$('g-type').value,ohWie=$('g-oh-wie').value,extra=$('g-extra').value.trim();
-  var ohParts=[];
-  if($('g-oh-gewoon').checked)ohParts.push('Gewoon onderhoud');
-  if($('g-oh-buitengewoon').checked)ohParts.push('Buitengewoon onderhoud');
-  var ohType=ohParts.join(' + ')||'niet ingevuld';
-  var rdx=$('g-rdx').value.trim()||'(niet ingevuld)',rdy=$('g-rdy').value.trim()||'(niet ingevuld)';
-  var det='';
-  switch(type){
-    case'Duiker':det='Duiker '+$('g-d-actie').value.toLowerCase();if($('g-d-mat').value)det+='\nMateriaal: '+$('g-d-mat').value;if($('g-d-dia').value)det+=', diameter '+$('g-d-dia').value+' mm';if($('g-d-len').value)det+='\nLengte: '+$('g-d-len').value+' m';break;
-    case'Dam':det='Dam '+$('g-dam-actie').value.toLowerCase();if($('g-dam-mat').value)det+='\nMateriaal: '+$('g-dam-mat').value;break;
-    case'Watergang graven':case'Watergang dempen':case'Watergang verbreden':det=type;if($('g-wg-len').value)det+='\nLengte: '+$('g-wg-len').value+' m';if($('g-wg-br').value)det+=', breedte: '+$('g-wg-br').value+' m';break;
-    case'Steiger':det=$('g-st-type').value+'e steiger '+$('g-st-actie').value.toLowerCase();if($('g-st-len').value)det+='\nLengte: '+$('g-st-len').value+' m';if($('g-st-br').value)det+=', breedte: '+$('g-st-br').value+' m';break;
-    case'Beschoeiing':det='Beschoeiing '+$('g-be-actie').value.toLowerCase();if($('g-be-mat').value)det+='\nMateriaal: '+$('g-be-mat').value;if($('g-be-len').value)det+='\nLengte: '+$('g-be-len').value+' m';break;
-    case'Brug':det='Brug '+$('g-br-actie').value.toLowerCase();if($('g-br-over').value)det+='\nOverspanning: '+$('g-br-over').value+' m';if($('g-br-br').value)det+=', breedte: '+$('g-br-br').value+' m';break;
-    case'Overkapping':det='Overkapping '+$('g-ok-actie').value.toLowerCase();if($('g-ok-len').value)det+='\nLengte: '+$('g-ok-len').value+' m';if($('g-ok-br').value)det+=', breedte: '+$('g-ok-br').value+' m';break;
-    case'Bomen planten en snoeien':det='Bomen '+$('g-bo-actie').value.toLowerCase();if($('g-bo-aantal').value)det+='\nAantal: '+$('g-bo-aantal').value;if($('g-bo-soort').value.trim())det+='\nSoort: '+$('g-bo-soort').value.trim();break;
-    case'Boring':det='Boring '+$('g-bor-richting').value.toLowerCase();break;
-    case'Vijver':var vt=$('g-ov-txt').value.trim();det='Vijver'+(vt?'\n'+vt:'');break;
-    case'Uitstroomvoorziening':det='Uitstroomvoorziening '+$('g-ui-actie').value.toLowerCase();if($('g-ui-type').value)det+='\nType: '+$('g-ui-type').value;break;
-    case'Overig':det=$('g-ov-txt').value.trim()||'Overig';break;
-    default:det='(niet ingevuld)';
-  }
-  var geo=$('g-geo-aan').checked;
-  var body;
-  if(geo)body='Zaaknummer:\n'+(zn||'?')+'\n\nObject:\n'+det+'\n\nRD-coördinaten:\nX: '+rdx+'\nY: '+rdy+'\n\nOnderhoudsplichtige: ('+(ohType||'niet ingevuld')+')\n'+(ohWie||'(niet ingevuld)')+'\n';
-  else body='Zaaknummer:\n'+(zn||'?')+'\n\nObject:\n'+det+'\n';
-  if(extra)body+='\nExtra opmerkingen:\n'+extra+'\n';
-  if(geo)body+='\nVergeet niet een schermafbeelding vanuit GeoWEB mee te sturen als bijlage!!!!';
-  return{body:body,subject:'Oplevercontrole '+(type||'object')+' — ZN '+(zn||'?')}
-}
-function gUpdatePreview(){$('g-prev').textContent=gBuildBody().body}
-function gSendMail(){
-  var type=$('g-type').value;if(!type){toast('⚠️ Selecteer een objecttype');return}
-  var r=gBuildBody();
-  var geo=$('g-geo-aan').checked;
-  var to=geo?MAIL_GEO:MAIL_VERG;
-  var ccPart=geo?'cc='+MAIL_VERG+'&':'';
-  window.location.href='mailto:'+to+'?'+ccPart+'subject='+encodeURIComponent(r.subject)+'&body='+encodeURIComponent(r.body);
-  if(geoItem){if(geo){geoItem.brief_geo='Ja';writeToSheet(geoItem,'brief_geo')}gDeleteDraft(geoItem);gDeletePhotos(geoItem)}
-  $('geo').classList.remove('show');
-  // Toon foto-hint als er foto's zijn
-  if(gPhotos.length>0){
-    $('photohint').classList.add('show');
-    setTimeout(function(){$('photohint').classList.remove('show')},10000);
-  }else{
-    toast('📧 Mail geopend in Outlook');
-  }
-}
-function gSkip(){
-  gSaveDraft();
-  gSavePhotos();
-  $('geo').classList.remove('show');
-  toast('💾 Concept + foto\'s opgeslagen');
-}
-function openGeoWeb(){
-  var baseUrl='https://geo.noorderzijlvest.nl/Geoweb/index.html?viewer=Waterschapskaart.Waterschapskaart';
-  var rdx=$('g-rdx').value.trim().replace(',','.');
-  var rdy=$('g-rdy').value.trim().replace(',','.');
-  if(rdx&&rdy){
-    var x=parseFloat(rdx),y=parseFloat(rdy),buf=150;
-    baseUrl+='&extent='+(x-buf)+','+(y-buf)+','+(x+buf)+','+(y+buf);
-    baseUrl+='&marker='+x+','+y;
-  }
-  window.open(baseUrl,'_blank');
-  toast('🗺️ GeoWeb geopend op locatie');
-}
-
-// ═══════════════════════════════════════════
-// MINIMAP PREVIEW
-// ═══════════════════════════════════════════
-var gMiniMap=null,gMiniMarker=null;
-function gShowMiniMap(){
-  if(!geoItem||!geoItem.lat||!geoItem.lng)return;
-  var el=$('g-minimap');el.style.display='block';
-  if(!gMiniMap){
-    gMiniMap=L.map('g-minimap',{zoomControl:false,attributionControl:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,touchZoom:false});
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(gMiniMap);
-  }
-  var ll=[geoItem.lat,geoItem.lng];
-  gMiniMap.setView(ll,16);
-  if(gMiniMarker)gMiniMap.removeLayer(gMiniMarker);
-  gMiniMarker=L.marker(ll,{icon:L.divIcon({className:'',html:'<div style="width:24px;height:24px;border-radius:50%;background:#e74c3c;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)"></div>',iconSize:[24,24],iconAnchor:[12,12]})}).addTo(gMiniMap);
-  setTimeout(function(){gMiniMap.invalidateSize()},300);
-}
-
-// ═══════════════════════════════════════════
-// FOTO'S
-// ═══════════════════════════════════════════
-var gPhotos=[];
-function gAddPhoto(input){
-  if(!input.files||!input.files[0])return;
-  var file=input.files[0];
-  // Resize foto voor opslag
-  var reader=new FileReader();
-  reader.onload=function(e){
-    var img=new Image();
-    img.onload=function(){
-      var canvas=document.createElement('canvas');
-      var maxW=1200,maxH=1200;
-      var w=img.width,h=img.height;
-      if(w>maxW){h=h*(maxW/w);w=maxW}
-      if(h>maxH){w=w*(maxH/h);h=maxH}
-      canvas.width=w;canvas.height=h;
-      canvas.getContext('2d').drawImage(img,0,0,w,h);
-      var dataUrl=canvas.toDataURL('image/jpeg',0.8);
-      gPhotos.push(dataUrl);
-      gRenderPhotos();
-      // Sla foto op in localStorage gekoppeld aan zaaknummer
-      gSavePhotos();
-      toast('📸 Foto toegevoegd');
-    };
-    img.src=e.target.result;
-  };
-  reader.readAsDataURL(file);
-  input.value=''; // Reset zodat je dezelfde foto opnieuw kunt kiezen
-}
-function gRemovePhoto(idx){
-  gPhotos.splice(idx,1);
-  gRenderPhotos();
-  gSavePhotos();
-}
-function gRenderPhotos(){
-  var el=$('g-photos');el.innerHTML='';
-  gPhotos.forEach(function(p,i){
-    var wrap=document.createElement('div');wrap.className='gphoto-wrap';
-    wrap.innerHTML='<img src="'+p+'" class="gphoto"><button class="gphoto-del" onclick="gRemovePhoto('+i+')">✕</button>';
-    el.appendChild(wrap);
-  });
-}
-function gSavePhotos(){
-  if(!geoItem)return;
-  var key='olc_photo_'+(geoItem.ozn||geoItem.vzn||geoItem._row);
-  try{localStorage.setItem(key,JSON.stringify(gPhotos))}catch(e){console.warn('Foto opslag vol:',e)}
-}
-function gLoadPhotos(item){
-  var key='olc_photo_'+(item.ozn||item.vzn||item._row);
-  var s=localStorage.getItem(key);
-  if(s){try{gPhotos=JSON.parse(s)}catch(e){gPhotos=[]}}
-  else{gPhotos=[]}
-  gRenderPhotos();
-}
-function gDeletePhotos(item){
-  var key='olc_photo_'+(item.ozn||item.vzn||item._row);
-  localStorage.removeItem(key);
-}
-$('geo').addEventListener('input',function(){gUpdatePreview()});
-$('geo').addEventListener('change',function(){gUpdatePreview()});
-
-// ═══════════════════════════════════════════
-// DAGRAPPORT + PDF
-// ═══════════════════════════════════════════
-function showReport(){
-  var now=new Date();var datum=now.toLocaleDateString('nl-NL',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
-  var elapsed=tripStart?Math.round((Date.now()-tripStart)/60000):0;
-  var sc={};Object.keys(STATUSES).forEach(function(k){sc[k]=allData.filter(function(d){return d.status===k}).length});
-  var total=allData.length;
-  var done=allData.filter(function(d){return d.status==='goed'||d.status==='vervallen'||d.status==='afgekeurd'}).length;
-  var todo=allData.filter(function(d){return d.status==='todo'||d.status==='nietbegonnen'||d.status==='uitvoering'}).length;
-  var donePct=total>0?Math.round(done/total*100):0;
-  var logHtml=dayLog.length===0?'<p style="color:#aaa;font-size:12px">Nog geen wijzigingen</p>':dayLog.map(function(l){return'<div style="padding:4px 0;border-bottom:1px solid #f5f5f5;font-size:12px"><b>'+l.time+'</b> '+l.zaak+'<br><span style="color:#888">'+l.from+' → '+l.to+'</span></div>'}).join('');
-  var statRows=Object.keys(STATUSES).map(function(k){var v=STATUSES[k];return'<div class="rrow"><span>'+v.sym+' '+v.label+'</span><b style="color:'+v.color+'">'+sc[k]+'</b></div>'}).join('');
-  var goedVandaag=dayLog.filter(function(l){return l.status==='goed'});
-  var goedHtml=goedVandaag.length===0?'<p style="color:#aaa;font-size:12px">Geen</p>':goedVandaag.map(function(l){return'<div style="padding:6px 0;border-bottom:1px solid #f0f0f0;font-size:12px"><b style="color:#27ae60">✅ '+l.time+'</b> '+l.zaak+'<br><span style="color:#555">Verg. ZN: <b>'+(l.vzn||'-')+'</b> | Opl. ZN: <b>'+(l.ozn||'-')+'</b></span></div>'}).join('');
-  $('rpc').innerHTML='<h3 style="font-size:16px;color:#0e2f44">📊 Dagrapport</h3><div style="font-size:12px;color:#888;margin-bottom:16px">'+datum+'</div>'
-    +'<div style="background:#eaf2f8;border-radius:10px;padding:12px;margin-bottom:14px"><div style="font-size:13px;font-weight:700;color:#0e2f44;margin-bottom:6px">📋 Jaaroverzicht — Remko Meijer</div>'
-    +'<div style="display:flex;justify-content:space-between;font-size:24px;font-weight:700;text-align:center"><div style="flex:1"><div style="color:#0e2f44">'+total+'</div><div style="font-size:10px;color:#888;font-weight:400">Totaal</div></div><div style="flex:1"><div style="color:#27ae60">'+done+'</div><div style="font-size:10px;color:#888;font-weight:400">Afgehandeld</div></div><div style="flex:1"><div style="color:#e67e22">'+todo+'</div><div style="font-size:10px;color:#888;font-weight:400">Te doen</div></div></div>'
-    +'<div style="background:#ddd;border-radius:4px;height:8px;margin-top:8px;overflow:hidden"><div style="background:#27ae60;height:100%;width:'+donePct+'%;border-radius:4px"></div></div>'
-    +'<div style="font-size:11px;color:#888;text-align:center;margin-top:4px">'+donePct+'% afgehandeld</div></div>'
-    +statRows
-    +'<hr style="margin:12px 0;border:none;border-top:1px solid #eee"><div class="rrow"><span>🚗 Gereden</span><b>'+tripKm.toFixed(1).replace('.',',')+' km</b></div><div class="rrow"><span>⏱️ Rijtijd</span><b>'+elapsed+' min</b></div><hr style="margin:12px 0;border:none;border-top:1px solid #eee"><b style="font-size:13px;color:#27ae60">✅ Vandaag goedgekeurd ('+goedVandaag.length+'):</b><div style="max-height:180px;overflow-y:auto;margin-top:8px">'+goedHtml+'</div><hr style="margin:12px 0;border:none;border-top:1px solid #eee"><b style="font-size:13px;color:var(--nz)">Alle wijzigingen ('+dayLog.length+'):</b><div style="max-height:200px;overflow-y:auto;margin-top:8px">'+logHtml+'</div><button class="rpdf" style="background:#27ae60" onclick="showGoedOverzicht()">📑 Overzicht goedgekeurd</button><button class="rpdf" onclick="downloadPDF()">📄 Dagrapport PDF</button><button onclick="$(\'rpt\').classList.remove(\'show\')" class="cbtn" style="background:#eee;color:#333;margin-top:8px">Sluiten</button>';
-  $('rpt').classList.add('show');
-}
-function downloadPDF(){
-  var jsPDF=window.jspdf.jsPDF;var doc=new jsPDF('p','mm','a4');var now=new Date();var datum=now.toLocaleDateString('nl-NL',{weekday:'long',year:'numeric',month:'long',day:'numeric'});var y=20;
-  doc.setFillColor(26,82,118);doc.rect(0,0,210,35,'F');doc.setTextColor(255,255,255);doc.setFontSize(18);doc.text('Dagrapport Oplevercontroles',14,15);doc.setFontSize(10);doc.text('Waterschap Noorderzijlvest',14,22);doc.text(datum,14,28);doc.text('Controleur: Remko Meijer',196,22,{align:'right'});y=42;
-  doc.setTextColor(26,82,118);doc.setFontSize(14);doc.text('Samenvatting',14,y);y+=8;doc.setTextColor(60,60,60);doc.setFontSize(10);
-  var sc={};Object.keys(STATUSES).forEach(function(k){sc[k]=allData.filter(function(d){return d.status===k}).length});
-  var sum=[['Totaal',allData.length]];Object.keys(STATUSES).forEach(function(k){sum.push([STATUSES[k].sym+' '+STATUSES[k].label,sc[k]])});sum.push(['Gereden',tripKm.toFixed(1)+' km']);
-  sum.forEach(function(r){doc.text(r[0],14,y);doc.text(String(r[1]),120,y);y+=6});
-  var goedPdf=dayLog.filter(function(l){return l.status==='goed'});
-  y+=6;doc.setTextColor(39,174,96);doc.setFontSize(14);doc.text('Goedgekeurd vandaag ('+goedPdf.length+')',14,y);y+=8;doc.setFontSize(9);
-  if(goedPdf.length===0){doc.setTextColor(150,150,150);doc.text('Geen',14,y);y+=6}
-  else{doc.setFillColor(234,250,241);doc.rect(14,y-4,182,7,'F');doc.setTextColor(39,174,96);doc.text('Tijd',16,y);doc.text('Zaak',36,y);doc.text('Verg. ZN',130,y);doc.text('Opl. ZN',165,y);y+=8;goedPdf.forEach(function(l){if(y>270){doc.addPage();y=20}doc.setTextColor(60,60,60);doc.text(l.time,16,y);doc.text(doc.splitTextToSize(l.zaak,90)[0],36,y);doc.setTextColor(100,100,100);doc.text(l.vzn||'-',130,y);doc.text(l.ozn||'-',165,y);y+=6})}
-  y+=6;doc.setTextColor(26,82,118);doc.setFontSize(14);doc.text('Alle wijzigingen vandaag',14,y);y+=8;doc.setFontSize(9);doc.setTextColor(100,100,100);
-  if(dayLog.length===0){doc.text('Geen',14,y)}else{doc.setFillColor(240,240,240);doc.rect(14,y-4,182,7,'F');doc.setTextColor(60,60,60);doc.text('Tijd',16,y);doc.text('Zaak',36,y);doc.text('Van → Naar',130,y);y+=8;dayLog.forEach(function(l){if(y>270){doc.addPage();y=20}doc.setTextColor(60,60,60);doc.text(l.time,16,y);doc.text(doc.splitTextToSize(l.zaak,90)[0],36,y);doc.setTextColor(100,100,100);doc.text(l.from+' → '+l.to,130,y);y+=6})}
-  doc.setFontSize(7);doc.setTextColor(150,150,150);doc.text('Waterschap Noorderzijlvest — Oplevercontrole Dagrapport',14,290);doc.text(now.toLocaleString('nl-NL'),196,290,{align:'right'});
-  var blob=doc.output('blob');var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download='dagrapport_oplevercontrole_'+now.toISOString().split('T')[0]+'.pdf';document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(url)},3000);toast('📄 PDF gedownload');
-}
-
-// ═══════════════════════════════════════════
-// OVERZICHT GOEDGEKEURD (per periode) + PDF
-// ═══════════════════════════════════════════
-var goedPeriod=localStorage.getItem('olc_goedperiod')||'maand';
-var GOED_PERIODS=[['dag','Vandaag'],['week','Deze week'],['vorigeweek','Vorige week'],['maand','Deze maand'],['vorigemaand','Vorige maand'],['jaar','Dit jaar'],['alles','Alles']];
-function escH(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
-function parseNLDatum(v){var m=String(v||'').match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);return m?new Date(+m[3],+m[2]-1,+m[1]):null}
-function fmtD(d){return String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear()}
-function periodRange(p){
-  var n=new Date();var t=new Date(n.getFullYear(),n.getMonth(),n.getDate());
-  var dow=(t.getDay()+6)%7; // maandag = 0
-  var from=null,to=new Date(t.getFullYear(),t.getMonth(),t.getDate(),23,59,59);
-  if(p==='dag'){from=t}
-  else if(p==='week'){from=new Date(t.getFullYear(),t.getMonth(),t.getDate()-dow)}
-  else if(p==='vorigeweek'){from=new Date(t.getFullYear(),t.getMonth(),t.getDate()-dow-7);to=new Date(t.getFullYear(),t.getMonth(),t.getDate()-dow-1,23,59,59)}
-  else if(p==='maand'){from=new Date(t.getFullYear(),t.getMonth(),1)}
-  else if(p==='vorigemaand'){from=new Date(t.getFullYear(),t.getMonth()-1,1);to=new Date(t.getFullYear(),t.getMonth(),0,23,59,59)}
-  else if(p==='jaar'){from=new Date(t.getFullYear(),0,1)}
-  return{from:from,to:to};
-}
-function periodLabel(p){
-  var r=periodRange(p);var name=(GOED_PERIODS.filter(function(x){return x[0]===p})[0]||['',''])[1];
-  if(!r.from)return name+' (alle goedgekeurde zaken)';
-  return name+' ('+fmtD(r.from)+' t/m '+fmtD(r.to)+')';
-}
-function getGoedList(p){
-  var r=periodRange(p);
-  var list=allData.filter(function(d){
-    if(d.status!=='goed')return false;
-    if(!r.from)return true;
-    var dt=parseNLDatum(d.datum_controle);
-    return dt&&dt>=r.from&&dt<=r.to;
-  });
-  list.sort(function(a,b){
-    var da=parseNLDatum(a.datum_controle),db=parseNLDatum(b.datum_controle);
-    if(da&&db&&da-db!==0)return da-db;
-    if(da&&!db)return -1;if(!da&&db)return 1;
-    return String(a.ozn||'').localeCompare(String(b.ozn||''),'nl',{numeric:true});
-  });
-  return list;
-}
-function setGoedPeriod(p){goedPeriod=p;localStorage.setItem('olc_goedperiod',p);showGoedOverzicht()}
-function showGoedOverzicht(){
-  var list=getGoedList(goedPeriod);
-  var btns=GOED_PERIODS.map(function(x){return'<button class="sbtn '+(goedPeriod===x[0]?'act':'')+'" onclick="setGoedPeriod(\''+x[0]+'\')">'+x[1]+'</button>'}).join('');
-  var rows=list.length===0?'<p style="color:#aaa;font-size:12px;padding:8px 0">Geen goedgekeurde zaken in deze periode</p>'
-    :list.map(function(d){return'<div style="padding:7px 0;border-bottom:1px solid #f0f0f0;font-size:12px"><div style="display:flex;justify-content:space-between;gap:8px"><span>Opl. ZN: <b>'+escH(d.ozn||'-')+'</b></span><span>Verg. ZN: <b>'+escH(d.vzn||'-')+'</b></span></div><div style="color:#555;margin-top:2px">'+escH((d.zaakonderwerp||'').substring(0,80))+'</div><div style="color:#999;font-size:11px">'+escH(d.adres||'')+(d.datum_controle?' · '+escH(d.datum_controle):'')+'</div></div>'}).join('');
-  $('rpc').innerHTML='<h3 style="font-size:16px;color:#0e2f44">📑 Overzicht goedgekeurd</h3>'
-    +'<div style="margin:10px 0 4px;display:flex;flex-wrap:wrap">'+btns+'</div>'
-    +'<div style="font-size:12px;color:#888;margin:8px 0">'+periodLabel(goedPeriod)+'</div>'
-    +'<div style="background:#eafaf1;border-radius:10px;padding:10px;text-align:center;font-size:13px;color:#27ae60;font-weight:700">✅ '+list.length+' goedgekeurd</div>'
-    +'<div style="max-height:260px;overflow-y:auto;margin-top:8px">'+rows+'</div>'
-    +'<button class="rpdf" onclick="downloadGoedPDF()">📄 Download PDF</button>'
-    +'<button onclick="showReport()" class="cbtn" style="background:#eee;color:#333;margin-top:8px">← Terug naar dagrapport</button>'
-    +'<button onclick="$(\'rpt\').classList.remove(\'show\')" class="cbtn" style="background:#eee;color:#333">Sluiten</button>';
-  $('rpt').classList.add('show');
-}
-function downloadGoedPDF(){
-  var list=getGoedList(goedPeriod);
-  if(list.length===0){toast('Geen goedgekeurde zaken in deze periode');return}
-  var jsPDF=window.jspdf.jsPDF;var doc=new jsPDF('l','mm','a4');var now=new Date();var W=297,LM=14,RM=283;
-  var cx={ozn:16,vzn:50,onderwerp:84,adres:190,datum:255};
-  doc.setFillColor(26,82,118);doc.rect(0,0,W,28,'F');doc.setTextColor(255,255,255);
-  doc.setFontSize(16);doc.text('Overzicht goedgekeurde oplevercontroles',LM,13);
-  doc.setFontSize(10);doc.text('Waterschap Noorderzijlvest',LM,20);
-  doc.text('Controleur: Remko Meijer',RM,13,{align:'right'});
-  doc.text(periodLabel(goedPeriod),RM,20,{align:'right'});
-  var y=37;doc.setTextColor(60,60,60);doc.setFontSize(10);
-  doc.text('Aantal goedgekeurd: '+list.length,LM,y);y+=9;
-  function th(){
-    doc.setFillColor(234,250,241);doc.rect(LM,y-4.5,RM-LM,7,'F');
-    doc.setFontSize(9);doc.setTextColor(39,174,96);
-    doc.text('Oplever ZN',cx.ozn,y);doc.text('Vergunning ZN',cx.vzn,y);doc.text('Zaakonderwerp',cx.onderwerp,y);doc.text('Adres',cx.adres,y);doc.text('Datum controle',cx.datum,y);
-    y+=8;
-  }
-  th();doc.setFontSize(8.5);
-  list.forEach(function(d){
-    var lo=doc.splitTextToSize(String(d.zaakonderwerp||'-'),98).slice(0,3);
-    var la=doc.splitTextToSize(String(d.adres||'-'),60).slice(0,3);
-    var n=Math.max(lo.length,la.length,1);var h=n*4+2.5;
-    if(y+h>196){doc.addPage();y=18;th();doc.setFontSize(8.5)}
-    doc.setTextColor(30,30,30);doc.text(String(d.ozn||'-'),cx.ozn,y);doc.text(String(d.vzn||'-'),cx.vzn,y);
-    doc.setTextColor(60,60,60);doc.text(lo,cx.onderwerp,y);doc.text(la,cx.adres,y);
-    doc.setTextColor(100,100,100);doc.text(String(d.datum_controle||'-'),cx.datum,y);
-    doc.setDrawColor(230,230,230);doc.line(LM,y+h-4.5,RM,y+h-4.5);
-    y+=h;
-  });
-  var pages=doc.getNumberOfPages();
-  for(var i=1;i<=pages;i++){doc.setPage(i);doc.setFontSize(7);doc.setTextColor(150,150,150);
-    doc.text('Waterschap Noorderzijlvest — Overzicht goedgekeurde oplevercontroles',LM,205);
-    doc.text(now.toLocaleString('nl-NL')+'  |  Pagina '+i+' van '+pages,RM,205,{align:'right'})}
-  var blob=doc.output('blob');var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;
-  a.download='overzicht_goedgekeurd_'+goedPeriod+'_'+now.toISOString().split('T')[0]+'.pdf';
-  document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(url)},3000);toast('📄 PDF gedownload');
-}
-
-// ═══════════════════════════════════════════
-// ZN ZOEKEN
-// ═══════════════════════════════════════════
-function searchZN(){
-  var q=$('zninput').value.trim();
-  if(!q){toast('Voer een zaaknummer in');return}
-  // Zoek in Vergunning_ZN en Oplever_ZN
-  var found=null;
-  allData.forEach(function(d){
-    if(found)return;
-    if((d.vzn&&d.vzn.indexOf(q)!==-1)||(d.ozn&&d.ozn.indexOf(q)!==-1)){found=d}
-  });
-  if(found&&found.lat&&found.lng){
-    // Zorg dat het filter deze status toestaat
-    if(!filters[found.status]){
-      filters[found.status]=true;
-      saveFilters();
-      apply();
-      buildFilters();
-    }
-    map.flyTo([found.lat,found.lng],17);
-    openDetail(found);
-    $('zninput').value='';
-    toast('📍 Gevonden: '+found.zaakonderwerp.substring(0,40));
-  }else if(found){
-    toast('⚠️ ZN gevonden maar geen coördinaten');
-    openDetail(found);
-    $('zninput').value='';
-  }else{
-    toast('❌ ZN '+q+' niet gevonden');
-  }
-}
-
-// ═══════════════════════════════════════════
-// CONFIG + INIT
-// ═══════════════════════════════════════════
-function showConfig(){$('scriptUrl').value=config.scriptUrl||'';$('csvUrl').value=config.csvUrl||DEFAULT_CSV;$('cfgp').classList.add('show')}
-function saveConfig(){config.scriptUrl=$('scriptUrl').value.trim();config.csvUrl=$('csvUrl').value.trim()||DEFAULT_CSV;localStorage.setItem('olc_config',JSON.stringify(config));$('cfgp').classList.remove('show');toast('✅ Opgeslagen');loadData()}
-function togglePanel(id){var el=$(id);var w=el.classList.contains('open');$('fp').classList.remove('open');$('lp').classList.remove('open');if(!w)el.classList.add('open')}
-map.on('click',function(){$('fp').classList.remove('open');$('lp').classList.remove('open')});
-$('mdl').addEventListener('click',function(e){if(e.target===e.currentTarget)closeModal()});
-$('rpt').addEventListener('click',function(e){if(e.target===e.currentTarget)$('rpt').classList.remove('show')});
-$('cfgp').addEventListener('click',function(e){if(e.target===e.currentTarget)$('cfgp').classList.remove('show')});
-$('geo').addEventListener('click',function(e){if(e.target===e.currentTarget)$('geo').classList.remove('show')});
-if(config.scriptUrl)$('scriptUrl').value=config.scriptUrl;
-startGPS();loadData();
+refreshAll();
+// Auto-refresh elke 30 minuten
+setInterval(async()=>{
+  await syncSheets();
+  document.getElementById('syncbadge').textContent=`🕐 ${new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})} (auto)`;
+}, 30*60*1000);
 </script>
 </body>
 </html>
