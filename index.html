@@ -476,7 +476,7 @@ function showDp(id, melding, kleur) {
         <button class="sk goed" onclick="updateStatus(${l.id},'Goed',this)">✅ Goed</button>
         <button class="sk her" onclick="updateStatus(${l.id},'Hercontrole',this)">⚠️ Hercontrole</button>
         <button class="sk fout" onclick="updateStatus(${l.id},'Fout',this)">❌ Fout</button>
-        <button class="sk nietthuis" onclick="updateStatus(${l.id},'Niet thuis',this)">🏠 Niet thuis</button>
+        <button class="sk nietthuis" onclick="updateStatus(${l.id},'Niet-thuis',this)">🏠 Niet thuis</button>
         <button class="sk gestopt" onclick="updateStatus(${l.id},'Gestopt',this)">⏹ Gestopt</button>
         <button class="sk vorigjaar" onclick="updateStatus(${l.id},'Vorig jaar gedaan',this)">⚠️ Vorig jaar</button>
       </div>
@@ -498,7 +498,7 @@ function navTo(lat,lon){window.open(`https://maps.google.com/?daddr=${lat},${lon
 // Geselecteerde nieuwe status bijhouden per bedrijf
 let nieuweStatus = {};
 
-const STATUSNAAM = {todo:'Nog te controleren',goed:'Goed',her:'Hercontrole',fout:'Fout',gestopt:'Gestopt',nietthuis:'Niet thuis',vorigjaar:'Vorig jaar gedaan',thuis:'Thuis',kantoor:'Kantoor'};
+const STATUSNAAM = {todo:'Nog te controleren',goed:'Goed',her:'Hercontrole',fout:'Fout',gestopt:'Gestopt',nietthuis:'Niet-thuis',vorigjaar:'Vorig jaar gedaan',thuis:'Thuis',kantoor:'Kantoor'};
 
 function updateStatus(id, status, btn) {
   nieuweStatus[id] = status;
