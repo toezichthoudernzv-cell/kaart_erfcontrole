@@ -337,8 +337,8 @@ const sleep = ms=>new Promise(r=>setTimeout(r,ms));
 function loadGeoCache(){try{return JSON.parse(localStorage.getItem(GEO_CACHE_KEY)||'{}');}catch(e){return{};}}
 function saveGeoCache(c){try{localStorage.setItem(GEO_CACHE_KEY,JSON.stringify(c));}catch(e){}}
 
-async function geocodeOne(q) {
-  const url=`https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?rows=1&q=${encodeURIComponent(q)}`;
+async function geocodeOne(q, fq) {
+  const url=`https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?rows=1${fq?'&fq='+encodeURIComponent(fq):''}&q=${encodeURIComponent(q)}`;
   try{const r=await fetch(url);if(!r.ok)return null;const d=await r.json();const p=d&&d.response&&d.response.docs&&d.response.docs[0];
     const m=p&&String(p.centroide_ll||'').match(/POINT\(([-\d.]+) ([-\d.]+)\)/);if(m)return{lat:parseFloat(m[2]),lon:parseFloat(m[1])};}catch(e){}
   return null;
@@ -352,8 +352,8 @@ async function geocodeAll(locs) {
     if(cache[key]){loc.lat=cache[key].lat;loc.lon=cache[key].lon;continue;}
     document.getElementById('loadmsg').textContent=`Adres ${i+1}/${locs.length}: ${loc.naam.substring(0,25)}...`;
     document.getElementById('loadbar-fill').style.width=((i+1)/locs.length*100)+'%';
-    let res=await geocodeOne(loc.adresQ);
-    if(!res)res=await geocodeOne(`${loc.postcode} ${loc.plaats}, Nederland`);
+    let res=await geocodeOne(loc.adresQ.replace(/, Nederland$/,''),'type:adres');
+    if(!res)res=await geocodeOne(`${loc.postcode} ${loc.plaats}`);
     if(res){loc.lat=res.lat;loc.lon=res.lon;cache[key]=res;nieuw++;await sleep(150);}
   }
   if(nieuw>0)saveGeoCache(cache);
@@ -839,8 +839,9 @@ async function refreshAll(){
     render();zoomAll();
   }catch(e){
     console.error(e);
-    document.getElementById('loadmsg').textContent='⚠ '+e.message;
     document.getElementById('loading').style.display='none';
+    document.getElementById('syncbadge').textContent='⚠ '+e.message;
+    alert('Lijst laden mislukt: '+e.message+(e.message==='Onjuiste code'?'\nVernieuw de pagina en typ de code opnieuw.':''));
     render();
   }
 }
