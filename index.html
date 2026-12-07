@@ -189,8 +189,8 @@ h1{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:#5
   <button class="btn" onclick="zoomTodo()">🔴 Te doen</button>
   <button class="btn" onclick="toonRapport()">📋 Rapport</button>
   <button class="btn" onclick="syncSheets()">🔄 Ververs</button>
-  <button class="btn" onclick="openSheet()">📊 Sheet</button>
-  <button class="btn" onclick="pdfDownload()">📄 PDF</button>
+  <button class="btn" onclick="wisLokaal()">🧹 Wis lokaal</button>
+  <button class="btn" onclick="pdfDownload()">📄 PDF bekijken</button>
   <button class="btn" onclick="pdfMail()">✉️ Mail PDF</button>
 </div>
 
@@ -198,8 +198,6 @@ h1{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:#5
 // ═══════════════════════════════════
 //  CONFIG
 // ═══════════════════════════════════
-const CSV_URL       = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQq3URzL5qqMcbj0YLmhXxbT6tlMSW_NBIbEvERhtZMi_Fuxd6JBohNO0lqIuZPgr65AiViZ_qqxEod/pub?output=csv';
-const SHEET_URL     = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQq3URzL5qqMcbj0YLmhXxbT6tlMSW_NBIbEvERhtZMi_Fuxd6JBohNO0lqIuZPgr65AiViZ_qqxEod/pubhtml';
 const SCRIPT_URL    = 'https://script.google.com/macros/s/AKfycbwiYNTSZrhgG0XAZaupn-uM43VBXJKWq2coLwwSEUjDjP2bzMpAPJ7YvpK5xTQkMPhd/exec';
 const GEO_CACHE_KEY = 'erfcontrole_geocache_v4';
 const LOG_KEY       = 'erfcontrole_daglog_v2';
@@ -281,9 +279,7 @@ function parseStatus(v) {
 //  GOOGLE SHEETS LADEN
 // ═══════════════════════════════════
 async function loadFromSheet() {
-  const resp = await fetch(CSV_URL+'&t='+Date.now());
-  if(!resp.ok) throw new Error('HTTP '+resp.status);
-  const txt = await resp.text();
+  const txt = await haalLijst();
   if(txt.trim().toLowerCase().startsWith('<!')) throw new Error('Geen CSV — check publicatie');
   const lines = txt.trim().split(/\r?\n/);
   const first = parseCSVRow(lines[0]);
@@ -342,8 +338,9 @@ function loadGeoCache(){try{return JSON.parse(localStorage.getItem(GEO_CACHE_KEY
 function saveGeoCache(c){try{localStorage.setItem(GEO_CACHE_KEY,JSON.stringify(c));}catch(e){}}
 
 async function geocodeOne(q) {
-  const url=`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=1&countrycodes=nl`;
-  try{const r=await fetch(url);if(!r.ok)return null;const d=await r.json();if(d&&d[0])return{lat:parseFloat(d[0].lat),lon:parseFloat(d[0].lon)};}catch(e){}
+  const url=`https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?rows=1&q=${encodeURIComponent(q)}`;
+  try{const r=await fetch(url);if(!r.ok)return null;const d=await r.json();const p=d&&d.response&&d.response.docs&&d.response.docs[0];
+    const m=p&&String(p.centroide_ll||'').match(/POINT\(([-\d.]+) ([-\d.]+)\)/);if(m)return{lat:parseFloat(m[2]),lon:parseFloat(m[1])};}catch(e){}
   return null;
 }
 
@@ -357,7 +354,7 @@ async function geocodeAll(locs) {
     document.getElementById('loadbar-fill').style.width=((i+1)/locs.length*100)+'%';
     let res=await geocodeOne(loc.adresQ);
     if(!res)res=await geocodeOne(`${loc.postcode} ${loc.plaats}, Nederland`);
-    if(res){loc.lat=res.lat;loc.lon=res.lon;cache[key]=res;nieuw++;await sleep(1100);}
+    if(res){loc.lat=res.lat;loc.lon=res.lon;cache[key]=res;nieuw++;await sleep(150);}
   }
   if(nieuw>0)saveGeoCache(cache);
   return locs;
@@ -500,7 +497,6 @@ function showDp(id, melding, kleur) {
   document.getElementById('fp').style.display='none';
   document.getElementById('bfp').classList.remove('on');
 }
-function openSheet(){window.open(SHEET_URL,'_blank');}
 function closeDp(){selId=null;document.getElementById('dp').style.display='none';render();}
 function navTo(lat,lon){window.open(`https://maps.google.com/?daddr=${lat},${lon}`,'_blank');}
 
@@ -541,7 +537,7 @@ async function slaOpInSheet(id) {
     const resp = await fetch(SCRIPT_URL, {
       method: 'POST',
       headers: {'Content-Type': 'text/plain;charset=utf-8'}, // voorkomt CORS-preflight; script leest dit gewoon als JSON
-      body: JSON.stringify({naam: loc.naam, status: status || STATUSNAAM[loc.status] || loc.status, datum}),
+      body: JSON.stringify({code: haalCode(), naam: loc.naam, status: status || STATUSNAAM[loc.status] || loc.status, datum}),
       signal: ctrl.signal
     });
     clearTimeout(to);
@@ -576,7 +572,7 @@ async function slaOpInSheet(id) {
       await fetch(SCRIPT_URL, {
         method: 'POST', mode: 'no-cors',
         headers: {'Content-Type': 'text/plain;charset=utf-8'},
-        body: JSON.stringify({naam: loc.naam, status: status || STATUSNAAM[loc.status] || loc.status, datum})
+        body: JSON.stringify({code: haalCode(), naam: loc.naam, status: status || STATUSNAAM[loc.status] || loc.status, datum})
       });
       statusEl.style.color = '#ff9500';
       statusEl.textContent = '📨 Verstuurd, maar geen bevestiging. Check in de sheet of het er staat.';
@@ -732,6 +728,25 @@ function closeAlert(){document.getElementById('alert').style.display='none';if(m
 //  DAGRAPPORT
 // ═══════════════════════════════════
 
+// ═══ TOEGANGSCODE + LOKALE GEGEVENS ═══
+const CODE_KEY='erfcontrole_code';
+function haalCode(opnieuw){
+  let c=localStorage.getItem(CODE_KEY);
+  if(!c||opnieuw){c=prompt('Toegangscode:')||'';if(c)localStorage.setItem(CODE_KEY,c);}
+  return c;
+}
+async function haalLijst(){
+  const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({code:haalCode(),actie:'lijst'})});
+  const j=await r.json();
+  if(!j.success){if(j.error==='Onjuiste code')localStorage.removeItem(CODE_KEY);throw new Error(j.error||'Lijst ophalen mislukt');}
+  return j.csv;
+}
+function wisLokaal(){
+  if(!confirm('Alle lokaal opgeslagen gegevens (log, adressen, code) van dit apparaat wissen?'))return;
+  try{localStorage.clear();sessionStorage.clear();}catch(e){}
+  location.reload();
+}
+
 // ═══ BEDRIJFSTYPE-FILTER + PDF ═══
 function typeKey(l){return (l.type||'Onbekend').trim().toLowerCase();}
 function vulTypes(){
@@ -758,10 +773,16 @@ function bouwPdf(){
     styles:{fontSize:8,cellPadding:1.5},headStyles:{fillColor:[26,58,92]},columnStyles:{6:{cellWidth:60}}});
   return doc;
 }
-function pdfDownload(){try{bouwPdf().save(pdfNaam());}catch(e){alert('PDF maken mislukt: '+e.message);}}
+function pdfDownload(){
+  try{
+    const doc=bouwPdf();
+    const w=window.open(doc.output('bloburl'),'_blank');
+    if(!w){doc.save(pdfNaam());}   // pop-up geblokkeerd: dan alsnog downloaden
+  }catch(e){alert('PDF maken mislukt: '+e.message);}
+}
 async function pdfMail(){
   let b64;try{b64=bouwPdf().output('datauristring').split(',')[1];}catch(e){alert('PDF maken mislukt: '+e.message);return;}
-  const body=JSON.stringify({actie:'mail',pdf:b64,bestandsnaam:pdfNaam(),onderwerp:'Erfcontroles '+new Date().toLocaleDateString('nl-NL'),tekst:'Zie de bijlage voor het rapport van de erfcontroles.'});
+  const body=JSON.stringify({code:haalCode(),actie:'mail',pdf:b64,bestandsnaam:pdfNaam(),onderwerp:'Erfcontroles '+new Date().toLocaleDateString('nl-NL'),tekst:'Zie de bijlage voor het rapport van de erfcontroles.'});
   const hd={'Content-Type':'text/plain;charset=utf-8'};
   try{
     const r=await fetch(SCRIPT_URL,{method:'POST',headers:hd,body});const j=await r.json();
