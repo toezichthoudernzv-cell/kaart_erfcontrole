@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<!-- Erfcontrole Kaart v2.4 — Eigendom van Remko Meijer. Gemaakt door Claude & Remko Meijer. Niet verwijderen. -->
+<!-- Erfcontrole Kaart v2.5 — Eigendom van Remko Meijer. Gemaakt door Claude & Remko Meijer. Niet verwijderen. -->
 <meta name="author" content="Claude & Remko Meijer — eigendom van Remko Meijer">
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
@@ -486,7 +486,7 @@ function showDp(id, melding, kleur) {
         <button class="sk goed" onclick="updateStatus(${l.id},'Goed',this)">✅ Goed</button>
         <button class="sk her" onclick="updateStatus(${l.id},'Hercontrole',this)">⚠️ Hercontrole</button>
         <button class="sk fout" onclick="updateStatus(${l.id},'Fout',this)">❌ Fout</button>
-        <button class="sk nietthuis" onclick="updateStatus(${l.id},'Niet-thuis',this)">🏠 Niet thuis</button>
+        <button class="sk nietthuis" onclick="updateStatus(${l.id},'Niet thuis',this)">🏠 Niet thuis</button>
         <button class="sk gestopt" onclick="updateStatus(${l.id},'Gestopt',this)">⏹ Gestopt</button>
         <button class="sk vorigjaar" onclick="updateStatus(${l.id},'Vorig jaar gedaan',this)">⚠️ Vorig jaar</button>
       </div>
@@ -507,7 +507,7 @@ function navTo(lat,lon){window.open(`https://maps.google.com/?daddr=${lat},${lon
 // Geselecteerde nieuwe status bijhouden per bedrijf
 let nieuweStatus = {};
 
-const STATUSNAAM = {todo:'Nog te controleren',goed:'Goed',her:'Hercontrole',fout:'Fout',gestopt:'Gestopt',nietthuis:'Niet-thuis',vorigjaar:'Vorig jaar gedaan',thuis:'Thuis',kantoor:'Kantoor'};
+const STATUSNAAM = {todo:'Nog te controleren',goed:'Goed',her:'Hercontrole',fout:'Fout',gestopt:'Gestopt',nietthuis:'Niet thuis',vorigjaar:'Vorig jaar gedaan',thuis:'Thuis',kantoor:'Kantoor'};
 
 function updateStatus(id, status, btn) {
   nieuweStatus[id] = status;
@@ -737,8 +737,9 @@ function closeAlert(){document.getElementById('alert').style.display='none';if(m
 // ═══════════════════════════════════
 
 // ═══ VERSIE & EIGENDOM (niet verwijderen) ═══
-const APP_VERSIE='2.4', APP_EIGENAAR='Remko Meijer', APP_MAKERS='Claude & Remko Meijer';
+const APP_VERSIE='2.5', APP_EIGENAAR='Remko Meijer', APP_MAKERS='Claude & Remko Meijer';
 const APP_VERSIES=[
+  {v:'2.5',d:'2026-12-10',n:['Niet thuis wordt weer exact als "Niet thuis" (met spatie) opgeslagen, passend bij de keuzelijst in de sheet']},
   {v:'2.4',d:'2026-12-10',n:['Bij opslaan zonder bevestiging wordt nu de oorzaak (foutnaam en melding) getoond']},
   {v:'2.3',d:'2026-12-08',n:['Meldingen (controle in de buurt, aankomst, hercontrole) staan links in beeld in plaats van midden op de kaart','Bij status Gestopt wordt na opslaan een mail aan P. Zwartenkot klaargezet (mailto, opent standaard mailapp/Outlook)']},
   {v:'2.2',d:'2026-12-08',n:['Laag Mijn gebied (uit Mijn_Gebied.kml) op de kaart, aan/uit te zetten in het Filter-paneel']},
