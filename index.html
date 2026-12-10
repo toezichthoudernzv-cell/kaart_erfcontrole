@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<!-- Erfcontrole Kaart v2.2 — Eigendom van Remko Meijer. Gemaakt door Claude & Remko Meijer. Niet verwijderen. -->
+<!-- Erfcontrole Kaart v2.3 — Eigendom van Remko Meijer. Gemaakt door Claude & Remko Meijer. Niet verwijderen. -->
 <meta name="author" content="Claude & Remko Meijer — eigendom van Remko Meijer">
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
@@ -48,15 +48,15 @@ h1{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:#5
 #bot{background:#161b22;border-top:1px solid #21262d;padding:6px 10px;display:flex;gap:5px;flex-shrink:0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
 .btn{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:7px 10px;border-radius:6px;border:1px solid #30363d;background:#21262d;color:#e6edf3;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent;user-select:none;}
 .btn:active,.btn.on{background:#1a3a5c;border-color:#58a6ff;color:#58a6ff;}
-#alert{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#0d1117;border:2px solid #f85149;border-radius:14px;padding:18px 20px;z-index:2500;display:none;text-align:center;min-width:260px;max-width:310px;box-shadow:0 8px 40px rgba(248,81,73,.4);}
+#alert{position:absolute;top:118px;left:10px;transform:none;background:#0d1117;border:2px solid #f85149;border-radius:14px;padding:18px 20px;z-index:2500;display:none;text-align:center;width:min(260px,calc(100% - 20px));box-shadow:0 8px 40px rgba(248,81,73,.4);}
 #alert h3{font-family:'IBM Plex Mono',monospace;font-size:13px;color:#f85149;margin-bottom:8px;}
 #alert p{font-size:12px;color:#e6edf3;line-height:1.6;}
 #alert-nav{display:block;width:100%;margin-top:10px;padding:8px;font-size:11px;font-family:'IBM Plex Mono',monospace;background:#21262d;border:1px solid #58a6ff;color:#58a6ff;border-radius:5px;cursor:pointer;}
 #alert-close{display:block;width:100%;margin-top:5px;padding:6px;font-size:10px;font-family:'IBM Plex Mono',monospace;background:transparent;border:1px solid #30363d;color:#8b949e;border-radius:5px;cursor:pointer;}
-#her-alert{position:absolute;top:20px;left:50%;transform:translateX(-50%);background:#3d2a0a;border:2px solid #ff9500;border-radius:10px;padding:10px 16px;z-index:2400;display:none;text-align:center;min-width:240px;box-shadow:0 4px 20px rgba(255,149,0,.3);}
+#her-alert{position:absolute;top:20px;left:10px;transform:none;background:#3d2a0a;border:2px solid #ff9500;border-radius:10px;padding:10px 16px;z-index:2400;display:none;text-align:center;width:min(240px,calc(100% - 20px));box-shadow:0 4px 20px rgba(255,149,0,.3);}
 #her-alert p{font-size:11px;font-family:'IBM Plex Mono',monospace;color:#ff9500;}
 #her-alert button{margin-top:6px;font-size:9px;font-family:'IBM Plex Mono',monospace;padding:3px 10px;border:1px solid #ff9500;background:transparent;color:#ff9500;border-radius:4px;cursor:pointer;}
-#bezoek-popup{position:absolute;top:118px;left:50%;transform:translateX(-50%);background:#161b22;border:1px solid #3fb950;border-radius:10px;padding:8px 14px;z-index:1200;display:none;min-width:250px;text-align:center;box-shadow:0 4px 20px rgba(63,185,80,.3);}
+#bezoek-popup{position:absolute;top:330px;left:10px;transform:none;background:#161b22;border:1px solid #3fb950;border-radius:10px;padding:8px 14px;z-index:1200;display:none;width:min(250px,calc(100% - 20px));text-align:center;box-shadow:0 4px 20px rgba(63,185,80,.3);}
 #bezoek-popup h4{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#3fb950;margin-bottom:6px;}
 #bezoek-popup p{font-size:11px;color:#e6edf3;line-height:1.5;}
 #bezoek-timer{font-family:'IBM Plex Mono',monospace;font-size:18px;color:#58a6ff;margin:8px 0;}
@@ -560,7 +560,11 @@ async function slaOpInSheet(id) {
     // Bescherm deze wijziging tegen een nog niet-ververste (gecachte) sheet-CSV
     localOverrides[id] = {status: loc.status, datum: loc.datum, ts: Date.now()};
 
-    showDp(id, '✅ Opgeslagen in sheet!', '#3fb950');
+    if (status === 'Gestopt') {
+      const u = gestoptMailUrl(loc);
+      showDp(id, '✅ Opgeslagen in sheet!' + gestoptMailLink(u), '#3fb950');
+      setTimeout(() => { location.href = u; }, 500);
+    } else showDp(id, '✅ Opgeslagen in sheet!', '#3fb950');
 
     // Sync na 2 seconden om te bevestigen
     setTimeout(async () => { await syncSheets(); }, 2000);
@@ -579,7 +583,7 @@ async function slaOpInSheet(id) {
         body: JSON.stringify({code: haalCode(), naam: loc.naam, status: status || STATUSNAAM[loc.status] || loc.status, datum})
       });
       statusEl.style.color = '#ff9500';
-      statusEl.textContent = '📨 Verstuurd, maar geen bevestiging. Check in de sheet of het er staat.';
+      statusEl.innerHTML = '📨 Verstuurd, maar geen bevestiging. Check in de sheet of het er staat.' + (status === 'Gestopt' ? gestoptMailLink(gestoptMailUrl(loc)) : '');
     } catch(e2) {
       statusEl.textContent = '⚠️ Mislukt (' + e.message + ') — verstuurd: "' + (status || '') + '"';
     }
@@ -733,8 +737,9 @@ function closeAlert(){document.getElementById('alert').style.display='none';if(m
 // ═══════════════════════════════════
 
 // ═══ VERSIE & EIGENDOM (niet verwijderen) ═══
-const APP_VERSIE='2.2', APP_EIGENAAR='Remko Meijer', APP_MAKERS='Claude & Remko Meijer';
+const APP_VERSIE='2.3', APP_EIGENAAR='Remko Meijer', APP_MAKERS='Claude & Remko Meijer';
 const APP_VERSIES=[
+  {v:'2.3',d:'2026-12-08',n:['Meldingen (controle in de buurt, aankomst, hercontrole) staan links in beeld in plaats van midden op de kaart','Bij status Gestopt wordt na opslaan een mail aan P. Zwartenkot klaargezet (mailto, opent standaard mailapp/Outlook)']},
   {v:'2.2',d:'2026-12-08',n:['Laag Mijn gebied (uit Mijn_Gebied.kml) op de kaart, aan/uit te zetten in het Filter-paneel']},
   {v:'2.1',d:'2026-12-08',n:['Knop Test voor stap-voor-stap controle van script, code, lijst en adressen','Geen herhaald codevenster meer bij een foute code']},
   {v:'2.0',d:'2026-12-08',n:['Toegangscode: lijst, opslaan en mailen alleen via het script met code (sheet niet meer openbaar)','Adressen opzoeken via PDOK in plaats van OpenStreetMap','Filter op bedrijfstype (kolom Type)','PDF-rapport bekijken en mailen','Statusknoppen hersteld met duidelijke bevestiging; Niet-thuis-omweg','Knop Wis lokaal; foutmeldingen zichtbaar','Versie- en eigendomsvermelding']}
@@ -759,6 +764,15 @@ new MutationObserver(()=>{if(!document.getElementById('app-eigendom'))bouwInfoBa
 const GEBIED_PUNTEN=[[53.153563,6.176102],[53.13676,6.175278],[53.134288,6.175004],[53.133629,6.1783],[53.129015,6.18599],[53.13264,6.193406],[53.137254,6.210435],[53.153069,6.267838],[53.162456,6.293656],[53.164926,6.304642],[53.169042,6.323594],[53.172006,6.338975],[53.179949,6.36699],[53.185915,6.378526],[53.190605,6.391709],[53.19439,6.414231],[53.1962,6.443345],[53.201465,6.471085],[53.204365,6.488664],[53.202062,6.504594],[53.197784,6.517777],[53.194822,6.534806],[53.197784,6.550187],[53.202062,6.560624],[53.205681,6.576005],[53.212045,6.588676],[53.214094,6.60016],[53.227452,6.591825],[53.234542,6.583661],[53.258226,6.503275],[53.259987,6.473706],[53.260867,6.446217],[53.256688,6.404317],[53.252746,6.387833],[53.25429,6.371737],[53.252545,6.352207],[53.249046,6.314524],[53.242764,6.251695],[53.225437,6.259596],[53.220577,6.260971],[53.223851,6.285176],[53.217316,6.288181],[53.219342,6.297236],[53.21244,6.300691],[53.213922,6.316754],[53.193533,6.31843],[53.188223,6.306823],[53.181478,6.298037],[53.179186,6.289096],[53.182825,6.286856],[53.174228,6.247541],[53.176049,6.245652],[53.174259,6.236682],[53.177943,6.228892],[53.164838,6.224096],[53.164203,6.220153],[53.157439,6.221744],[53.154495,6.211724],[53.154644,6.206715],[53.157922,6.206721],[53.158275,6.195008],[53.160561,6.195117],[53.154335,6.185952],[53.153563,6.176102]];
 let gebiedLaag=L.polyline(GEBIED_PUNTEN,{color:'#000000',weight:2.5,opacity:.85,interactive:false}).addTo(map);
 function zetGebied(aan){if(aan)gebiedLaag.addTo(map);else map.removeLayer(gebiedLaag);}
+
+// ═══ MAIL BIJ GESTOPT BEDRIJF ═══
+const MAIL_GESTOPT_NAAR='P.Zwartenkot@noorderzijlvest.nl';
+function gestoptMailUrl(l){
+  const onderwerp='Bedrijf gestopt: '+l.naam;
+  const tekst='Geen bedrijfsactiviteiten meer, bedrijf is gestopt. Kan uit de lijst.\r\n\r\nBedrijf: '+l.naam+'\r\nAdres: '+((l.straat||'')+' '+(l.nr||'')).trim()+', '+(l.postcode||'')+' '+(l.plaats||'')+'\r\n\r\nGroet';
+  return 'mailto:'+MAIL_GESTOPT_NAAR+'?subject='+encodeURIComponent(onderwerp)+'&body='+encodeURIComponent(tekst);
+}
+function gestoptMailLink(u){return '<a href="'+u.replace(/&/g,'&amp;')+'" style="color:#58a6ff;display:block;margin-top:6px;">✉️ Mail naar P. Zwartenkot (tik hier als de mail niet opent)</a>';}
 
 // ═══ TOEGANGSCODE + LOKALE GEGEVENS ═══
 const CODE_KEY='erfcontrole_code';
