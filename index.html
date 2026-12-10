@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<!-- Erfcontrole Kaart v2.3 — Eigendom van Remko Meijer. Gemaakt door Claude & Remko Meijer. Niet verwijderen. -->
+<!-- Erfcontrole Kaart v2.4 — Eigendom van Remko Meijer. Gemaakt door Claude & Remko Meijer. Niet verwijderen. -->
 <meta name="author" content="Claude & Remko Meijer — eigendom van Remko Meijer">
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
@@ -583,7 +583,7 @@ async function slaOpInSheet(id) {
         body: JSON.stringify({code: haalCode(), naam: loc.naam, status: status || STATUSNAAM[loc.status] || loc.status, datum})
       });
       statusEl.style.color = '#ff9500';
-      statusEl.innerHTML = '📨 Verstuurd, maar geen bevestiging. Check in de sheet of het er staat.' + (status === 'Gestopt' ? gestoptMailLink(gestoptMailUrl(loc)) : '');
+      statusEl.innerHTML = '📨 Verstuurd, maar geen bevestiging (' + e.name + ': ' + e.message + '). Check in de sheet of het er staat.' + (status === 'Gestopt' ? gestoptMailLink(gestoptMailUrl(loc)) : '');
     } catch(e2) {
       statusEl.textContent = '⚠️ Mislukt (' + e.message + ') — verstuurd: "' + (status || '') + '"';
     }
@@ -737,8 +737,9 @@ function closeAlert(){document.getElementById('alert').style.display='none';if(m
 // ═══════════════════════════════════
 
 // ═══ VERSIE & EIGENDOM (niet verwijderen) ═══
-const APP_VERSIE='2.3', APP_EIGENAAR='Remko Meijer', APP_MAKERS='Claude & Remko Meijer';
+const APP_VERSIE='2.4', APP_EIGENAAR='Remko Meijer', APP_MAKERS='Claude & Remko Meijer';
 const APP_VERSIES=[
+  {v:'2.4',d:'2026-12-10',n:['Bij opslaan zonder bevestiging wordt nu de oorzaak (foutnaam en melding) getoond']},
   {v:'2.3',d:'2026-12-08',n:['Meldingen (controle in de buurt, aankomst, hercontrole) staan links in beeld in plaats van midden op de kaart','Bij status Gestopt wordt na opslaan een mail aan P. Zwartenkot klaargezet (mailto, opent standaard mailapp/Outlook)']},
   {v:'2.2',d:'2026-12-08',n:['Laag Mijn gebied (uit Mijn_Gebied.kml) op de kaart, aan/uit te zetten in het Filter-paneel']},
   {v:'2.1',d:'2026-12-08',n:['Knop Test voor stap-voor-stap controle van script, code, lijst en adressen','Geen herhaald codevenster meer bij een foute code']},
